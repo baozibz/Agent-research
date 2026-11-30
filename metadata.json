@@ -1,0 +1,6 @@
+{
+  "name": "Agent 框架架构与生态深度调研报告",
+  "description": "开源 AI Agent 框架（OpenCode、DeepSeek Harness (dsh)、Pi、OpenHands、Goose、LangGraph、CrewAI、AutoGen）架构设计、沙箱权限、任务调度、记忆管理与多智能体协作深度对比分析报告。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
