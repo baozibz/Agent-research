@@ -1697,3 +1697,267 @@ export const ECOSYSTEM_SUPPLEMENTS: EcosystemSupplement[] = [
     keyDifference: '开发体验极佳且类型校验严谨，定位偏向 Web SaaS 后端内置 AI 工作流，而非终端编码 Harness。',
   },
 ];
+
+export type TaskId =
+  | 'coding'
+  | 'automated-testing'
+  | 'info-gathering'
+  | 'devops-ops'
+  | 'approval-workflow'
+  | 'embedded-kernel';
+
+export interface TaskFrameworkEvaluation {
+  score: number; // 0-100
+  reason: string;
+}
+
+export interface TaskProfile {
+  id: TaskId;
+  label: string;
+  shortDesc: string;
+  keyRequirements: string;
+  evaluations: Record<string, TaskFrameworkEvaluation>;
+}
+
+export const TASK_PROFILES: TaskProfile[] = [
+  {
+    id: 'coding',
+    label: '开发代码与重构',
+    shortDesc: '代码编辑 Diff、LSP 语义诊断与快照回滚',
+    keyRequirements: '精准文件修改 · 本地回滚 · 上下文保真',
+    evaluations: {
+      opencode: {
+        score: 96,
+        reason: '内置 LSP 语义诊断、Shadow-Git /undo 回滚与命令前缀权限基线',
+      },
+      dsh: {
+        score: 90,
+        reason: 'codsh 编码套件 + Landlock 写保护 + KV Cache 静态分区降本',
+      },
+      pi: {
+        score: 88,
+        reason: '极简 4 原子工具 + DAG /tree 分支回溯 + steer() 实时纠偏',
+      },
+      openhands: {
+        score: 82,
+        reason: 'CodeActAgent 容器全栈编码 + Condenser 压缩（冷启动略重）',
+      },
+      goose: {
+        score: 76,
+        reason: 'Rust Developer 扩展响应迅捷，但缺乏内建快照回滚与沙箱',
+      },
+      autogen: {
+        score: 56,
+        reason: '支持 Coder/Reviewer 代码生成，但非交互式终端/IDE 编码 Harness',
+      },
+      langgraph: {
+        score: 45,
+        reason: '纯通用状态图编排内核，不预设 Diff/LSP 与本地代码工具',
+      },
+      crewai: {
+        score: 38,
+        reason: '侧重多角色文本与业务流，缺少终端交互与精确代码编辑能力',
+      },
+    },
+  },
+  {
+    id: 'automated-testing',
+    label: '自动化测试与 CI 修复',
+    shortDesc: '沙箱隔离跑测、无头批处理与失败自动重修',
+    keyRequirements: '强容器/OS 隔离 · 无头 API · 熔断防死循环',
+    evaluations: {
+      openhands: {
+        score: 96,
+        reason: '原生 Docker/Modal MicroVM 沙箱 + 并行容器池 + 轨迹回放',
+      },
+      dsh: {
+        score: 91,
+        reason: 'Fail-Closed OS 沙箱 + E2B 云端切换 + after/at/every 巡检',
+      },
+      opencode: {
+        score: 80,
+        reason: 'opencode serve OpenAPI 3.1 无头集成 + doom_loop 熔断（需外置容器）',
+      },
+      autogen: {
+        score: 78,
+        reason: 'DockerCommandLineCodeExecutor 隔离执行 + Termination 熔断',
+      },
+      goose: {
+        score: 70,
+        reason: 'YAML Recipe 支持 CI 无头批处理，强隔离需外部容器封装',
+      },
+      langgraph: {
+        score: 66,
+        reason: 'Pregel 超步并发适合流水线编排，但测试沙箱需节点自接',
+      },
+      pi: {
+        score: 55,
+        reason: 'Print (-p)/JSON/RPC 可接入脚本，但裸内核无内置沙箱隔离',
+      },
+      crewai: {
+        score: 48,
+        reason: '仅 CodeInterpreterTool 支持 Docker，缺少完整仓库 CI 运行时',
+      },
+    },
+  },
+  {
+    id: 'info-gathering',
+    label: '信息搜集与多源调研',
+    shortDesc: '网页检索抓取、浏览器冲浪与长期知识沉淀',
+    keyRequirements: '多路并行检索 · 向量/实体记忆 · 多角色汇总',
+    evaluations: {
+      crewai: {
+        score: 94,
+        reason: '内置 Serper/网页/PDF RAG 工具 + 三层记忆 + 多角色调研团队',
+      },
+      autogen: {
+        score: 89,
+        reason: 'Magentic-One 网页/文件冲浪代理 + 群聊交叉核验结论',
+      },
+      langgraph: {
+        score: 86,
+        reason: 'Send() 动态 Map-Reduce 并行扇出检索 + BaseStore 语义库',
+      },
+      dsh: {
+        score: 79,
+        reason: '内置 web_search/fetch + dsh-agent-memory TTL 与 Jaccard 去重',
+      },
+      openhands: {
+        score: 75,
+        reason: 'Playwright BrowsingAgent 真实浏览器抓取 + MEMORY.md 索引',
+      },
+      opencode: {
+        score: 68,
+        reason: 'webfetch 与并行探索子智能体偏重代码库而非复杂商业调研',
+      },
+      goose: {
+        score: 66,
+        reason: '可通过 MCP 挂载搜索与爬虫扩展，配合 Memory MCP 沉淀经验',
+      },
+      pi: {
+        score: 48,
+        reason: '核心极简未内置搜索与多智能体，需由扩展或 OpenClaw 补齐',
+      },
+    },
+  },
+  {
+    id: 'devops-ops',
+    label: '运维排障与工具串联',
+    shortDesc: '连接 K8s/GitHub/数据库等内网系统执行 SOP',
+    keyRequirements: 'MCP 生态广度 · 精细高危拦截 · 定时巡检',
+    evaluations: {
+      goose: {
+        score: 95,
+        reason: '全量 MCP 扩展总线 + YAML Recipe SOP + Smart 读写分级审批',
+      },
+      dsh: {
+        score: 88,
+        reason: 'dsh-schedule 定时巡检 + 持久化 PTY + Fail-Closed 防误删',
+      },
+      opencode: {
+        score: 82,
+        reason: 'MCP 接入 + bash 子命令前缀白名单 + opencode serve 服务化',
+      },
+      langgraph: {
+        score: 76,
+        reason: 'Platform Cron 定时任务 + MCP 适配器 + 持久化人工审批门控',
+      },
+      autogen: {
+        score: 70,
+        reason: 'MCP Workbench 工具集成 + Middleware 鉴权与敏感数据脱敏',
+      },
+      openhands: {
+        score: 68,
+        reason: 'SecurityAnalyzer 高危拦截，但全容器架构偏重于轻量本地运维',
+      },
+      crewai: {
+        score: 62,
+        reason: '支持 MCP 与业务工具，但缺少本地终端 PTY 与命令前缀规则',
+      },
+      pi: {
+        score: 54,
+        reason: '可凭 bash 直连各类 CLI，但核心缺少内置策略表与定时触发器',
+      },
+    },
+  },
+  {
+    id: 'approval-workflow',
+    label: '跨天审批与确定性流转',
+    shortDesc: '金融/企业级多步状态机、断点挂起与合规审计',
+    keyRequirements: '数据库级持久化 · 跨天挂起恢复 · 确定性跳转',
+    evaluations: {
+      langgraph: {
+        score: 97,
+        reason: 'StateGraph + Postgres Checkpointer + interrupt() 跨天断点恢复',
+      },
+      autogen: {
+        score: 80,
+        reason: 'save_state/load_state 状态序列化 + HandoffTermination 人工接管',
+      },
+      crewai: {
+        score: 76,
+        reason: 'Flows @persist 状态持久化 + @router 分支 + human_input 审阅',
+      },
+      dsh: {
+        score: 74,
+        reason: 'Event-Sourced 不可变审计轨迹 + 无 UI 自动拒绝管道',
+      },
+      openhands: {
+        score: 70,
+        reason: 'ConfirmRisky 风险暂停确认 + Action/Observation 事件回放',
+      },
+      opencode: {
+        score: 62,
+        reason: '支持实时 ask 交互暂停，但并非面向跨天级企业审批工作流',
+      },
+      goose: {
+        score: 58,
+        reason: '支持桌面/CLI 实时确认弹窗，缺少跨天数据库级挂起续跑',
+      },
+      pi: {
+        score: 36,
+        reason: '刻意以运行中 steer() 纠偏代替阻塞审批，不适合强合规挂起',
+      },
+    },
+  },
+  {
+    id: 'embedded-kernel',
+    label: '内核二开与 SDK 嵌入',
+    shortDesc: '免 Fork 定制插件体系或嵌入自有研发平台',
+    keyRequirements: '插件化/微内核 · 源码可控性 · 标准 RPC/HTTP API',
+    evaluations: {
+      dsh: {
+        score: 95,
+        reason: 'Cordis 依赖注入免 Fork Profile 补丁 + dsh-agent-sdk 嵌入式开发',
+      },
+      pi: {
+        score: 93,
+        reason: '<700 行透明内核 + TS 生命周期钩子 + RPC/JSON 模式零阻力嵌入',
+      },
+      langgraph: {
+        score: 86,
+        reason: '高度模块化的图状态引擎，可任意替换 Checkpointer 与 Store',
+      },
+      openhands: {
+        score: 81,
+        reason: 'V1 可组合 openhands.sdk 支持自定义 Condenser 与沙箱 Runtime',
+      },
+      opencode: {
+        score: 78,
+        reason: 'opencode serve 提供规范 OpenAPI 3.1 + 事件总线插件接口',
+      },
+      autogen: {
+        score: 75,
+        reason: 'Core Actor 运行时支持 Python/.NET 跨进程 gRPC 分布式扩展',
+      },
+      goose: {
+        score: 60,
+        reason: '适合通过 MCP 与 Recipe 扩展，修改内部循环需改动 Rust 核心',
+      },
+      crewai: {
+        score: 56,
+        reason: '高层隐式 Prompt 封装较厚，底层执行循环可塑性相对有限',
+      },
+    },
+  },
+];

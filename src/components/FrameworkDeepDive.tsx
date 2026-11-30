@@ -1,10 +1,20 @@
+import { ExternalLink } from 'lucide-react';
 import type { AgentFramework } from '../data/frameworks';
-import { buildSideBySideMatrix } from '../utils/reportLogic';
+import {
+  SUBSYSTEM_IMPLEMENTATION_TABS,
+  type SubsystemImplementationKey,
+} from '../data/codeImplementations';
+import { FRAMEWORK_FLOW_DIAGRAMS } from '../data/diagrams';
+import { getFrameworkLinks, parseSourceFileLinks } from '../data/frameworkLinks';
+import { buildSideBySideMatrix, findCodeImplementation } from '../utils/reportLogic';
+import { FlowDiagram } from './FlowDiagram';
 
 interface FrameworkDeepDiveProps {
   frameworks: AgentFramework[];
   selectedId: string;
   onSelectFramework: (id: string) => void;
+  selectedSubsystem: SubsystemImplementationKey;
+  onSelectSubsystem: (subsystem: SubsystemImplementationKey) => void;
   compareIds: string[];
   onToggleCompareId: (id: string) => void;
 }
@@ -23,10 +33,18 @@ export function FrameworkDeepDive({
   frameworks,
   selectedId,
   onSelectFramework,
+  selectedSubsystem,
+  onSelectSubsystem,
   compareIds,
   onToggleCompareId,
 }: FrameworkDeepDiveProps) {
   const active = frameworks.find((fw) => fw.id === selectedId) ?? frameworks[0];
+  const activeLinks = getFrameworkLinks(active.id);
+  const activeDiagram = FRAMEWORK_FLOW_DIAGRAMS[active.id];
+  const activeCodeImpl = findCodeImplementation(active.id, selectedSubsystem);
+  const activeSourceLinks = activeCodeImpl
+    ? parseSourceFileLinks(active.id, activeCodeImpl.sourceFiles)
+    : [];
   const sideBySideRows = buildSideBySideMatrix(frameworks, compareIds);
 
   return (
@@ -73,7 +91,47 @@ export function FrameworkDeepDive({
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E]">
                 <span>{active.categoryLabel}</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular">{active.repo}</span>
+                {activeLinks ? (
+                  <a
+                    href={activeLinks.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono-tabular font-medium text-[#1E3A8A] hover:underline underline-offset-2"
+                  >
+                    <span>{active.repo}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="font-mono-tabular">{active.repo}</span>
+                )}
+                {activeLinks?.secondaryRepoUrl && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href={activeLinks.secondaryRepoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono-tabular text-[#1E3A8A] hover:underline underline-offset-2"
+                    >
+                      <span>{activeLinks.secondaryRepoLabel ?? 'Mirror'}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  </>
+                )}
+                {activeLinks && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href={activeLinks.docsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#14532D] hover:underline underline-offset-2"
+                    >
+                      <span>{activeLinks.docsLabel}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
                 <span>{active.maintainer}</span>
                 <span aria-hidden="true">·</span>
@@ -113,6 +171,8 @@ export function FrameworkDeepDive({
               </div>
             </div>
           </div>
+
+          {activeDiagram && <FlowDiagram spec={activeDiagram} className="mt-6" />}
 
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -225,6 +285,92 @@ export function FrameworkDeepDive({
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="mt-8 border-t border-[#E5DFD3] pt-6">
+            <div className="space-y-3">
+              <div>
+                <h4 className="text-sm font-semibold text-[#1C1917]">
+                  对应功能源码级实现剖析（{active.shortName}）
+                </h4>
+                <p className="mt-1 text-xs text-[#57534E]">
+                  切换下方六大功能子系统，查看真实源码文件路径、关键类/函数符号及核心控制流代码片段。
+                </p>
+              </div>
+              <div
+                role="tablist"
+                aria-label="选择要查看源码实现的子系统"
+                className="flex flex-wrap gap-2"
+              >
+                {SUBSYSTEM_IMPLEMENTATION_TABS.map((tab) => {
+                  const isActive = tab.key === selectedSubsystem;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => onSelectSubsystem(tab.key)}
+                      className={`rounded border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        isActive
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#FBF9F5]'
+                          : 'border-[#E5DFD3] bg-[#FBF9F5] text-[#44403C] hover:border-[#D6CEBE] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {activeCodeImpl && (
+              <div className="mt-4 grid grid-cols-1 gap-5 rounded-md border border-[#E5DFD3] bg-[#FBF9F5] p-5 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-6">
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-medium text-[#57534E]">核心源码模块路径（点击直达仓库源码）</div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono-tabular text-xs font-semibold text-[#1E3A8A]">
+                      {activeSourceLinks.map((srcLink, idx) => (
+                        <span key={`${active.id}-${srcLink.label}`} className="inline-flex items-center gap-1.5">
+                          <a
+                            href={srcLink.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 break-all hover:underline underline-offset-2"
+                          >
+                            <span>{srcLink.label}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </a>
+                          {idx < activeSourceLinks.length - 1 && (
+                            <span className="text-[#78716C]" aria-hidden="true">·</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1 border-t border-[#E5DFD3] pt-2.5">
+                    <div className="text-[11px] font-medium text-[#57534E]">关键类 / 函数 / 协议符号</div>
+                    <div className="font-mono-tabular text-xs text-[#1C1917] break-words">
+                      {activeCodeImpl.coreSymbols}
+                    </div>
+                  </div>
+                  <div className="space-y-1 border-t border-[#E5DFD3] pt-2.5">
+                    <div className="text-[11px] font-medium text-[#57534E]">底层实现机理拆解</div>
+                    <p className="text-xs leading-relaxed text-[#44403C]">
+                      {activeCodeImpl.mechanism}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col lg:col-span-6">
+                  <div className="mb-1.5 text-[11px] font-medium text-[#57534E]">
+                    {activeCodeImpl.subsystemLabel} · 核心控制流代码片段
+                  </div>
+                  <pre className="max-h-[280px] flex-1 overflow-auto rounded-md bg-[#1C1917] p-4 text-xs leading-relaxed text-[#FBF9F5]">
+                    <code>{activeCodeImpl.codeExcerpt}</code>
+                  </pre>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#E5DFD3] pt-6 md:grid-cols-2">

@@ -1,15 +1,90 @@
 import {
+  ECOSYSTEM_SUPPLEMENTS,
   FUNCTIONAL_SUBSYSTEM_TOPICS,
   type AgentFramework,
+  type EcosystemSupplement,
   type FrameworkCategory,
   type FunctionalSubsystemTopic,
   type ScenarioRecommendation,
+  type TaskId,
+  type TaskProfile,
   type TrendInsight,
 } from '../data/frameworks';
+import {
+  CODE_IMPLEMENTATIONS,
+  SUBSYSTEM_IMPLEMENTATION_TABS,
+  getCodeImplementations,
+  type CodeImplementationDetail,
+  type SubsystemImplementationKey,
+} from '../data/codeImplementations';
+import { FRAMEWORK_FLOW_DIAGRAMS, SUBSYSTEM_DIAGRAMS } from '../data/diagrams';
+import {
+  getFrameworkLinks,
+  getSupplementLinks,
+  parseSourceFileLinks,
+} from '../data/frameworkLinks';
+import { renderDiagramToSvgString } from './diagramRenderer';
 
 export type CategoryFilter = 'all' | FrameworkCategory;
 export type MatrixViewMode = 'overview' | 'tools' | 'security' | 'memory' | 'ecosystem';
-export type SortField = 'default' | 'stars' | 'sandbox' | 'dx';
+export type SortField = 'default' | 'taskFit' | 'stars' | 'sandbox' | 'dx';
+
+export type CompatibilityTier = 'best' | 'good' | 'fair';
+
+export interface FrameworkCompatibilityResult {
+  framework: AgentFramework;
+  score: number;
+  tier: CompatibilityTier;
+  tierLabel: string;
+  matchedReasons: {
+    taskId: TaskId;
+    taskLabel: string;
+    reason: string;
+    score: number;
+  }[];
+}
+
+export function evaluateTaskCompatibility(
+  frameworks: AgentFramework[],
+  tasks: TaskProfile[],
+  selectedTaskIds: TaskId[]
+): FrameworkCompatibilityResult[] {
+  const activeTasks = tasks.filter((t) => selectedTaskIds.includes(t.id));
+  if (activeTasks.length === 0) return [];
+
+  const results: FrameworkCompatibilityResult[] = frameworks.map((fw) => {
+    const matchedReasons = activeTasks
+      .map((task) => {
+        const evalItem = task.evaluations[fw.id];
+        return {
+          taskId: task.id,
+          taskLabel: task.label,
+          reason: evalItem?.reason ?? fw.tagline,
+          score: evalItem?.score ?? 50,
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const avgScore = Math.round(
+      matchedReasons.reduce((sum, item) => sum + item.score, 0) / matchedReasons.length
+    );
+
+    const tier: CompatibilityTier =
+      avgScore >= 85 ? 'best' : avgScore >= 68 ? 'good' : 'fair';
+    const tierLabel =
+      tier === 'best' ? '高度契合' : tier === 'good' ? '较好适配' : '补充适配';
+
+    return {
+      framework: fw,
+      score: avgScore,
+      tier,
+      tierLabel,
+      matchedReasons,
+    };
+  });
+
+  return results.sort((a, b) => b.score - a.score);
+}
 
 export function filterFrameworks(
   frameworks: AgentFramework[],
@@ -22,6 +97,10 @@ export function filterFrameworks(
     const matchesCategory = category === 'all' || fw.category === category;
     if (!matchesCategory) return false;
     if (!normalizedQuery) return true;
+
+    const implText = getCodeImplementations(fw.id)
+      .map((impl) => `${impl.sourceFiles} ${impl.coreSymbols} ${impl.mechanism}`)
+      .join(' ');
 
     const searchableText = [
       fw.name,
@@ -44,6 +123,7 @@ export function filterFrameworks(
       fw.functionalDetails.longTermMemoryGovernance,
       fw.functionalDetails.schedulingAndSteering,
       fw.functionalDetails.serverAndHeadlessApi,
+      implText,
     ]
       .join(' ')
       .toLowerCase();
@@ -54,11 +134,15 @@ export function filterFrameworks(
 
 export function sortFrameworks(
   frameworks: AgentFramework[],
-  sortBy: SortField
+  sortBy: SortField,
+  compatibilityMap?: Record<string, FrameworkCompatibilityResult>
 ): AgentFramework[] {
   if (sortBy === 'default') return [...frameworks];
 
   return [...frameworks].sort((a, b) => {
+    if (sortBy === 'taskFit' && compatibilityMap) {
+      return (compatibilityMap[b.id]?.score ?? 0) - (compatibilityMap[a.id]?.score ?? 0);
+    }
     if (sortBy === 'stars') {
       return b.starCountNumeric - a.starCountNumeric;
     }
@@ -221,6 +305,14 @@ export function findFunctionalTopicById(
   return topics.find((t) => t.id === id) ?? topics[0];
 }
 
+export function findCodeImplementation(
+  frameworkId: string,
+  subsystem: SubsystemImplementationKey
+): CodeImplementationDetail | undefined {
+  const list = getCodeImplementations(frameworkId);
+  return list.find((item) => item.subsystem === subsystem) ?? list[0];
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -230,17 +322,39 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function renderSourceLinksHtml(frameworkId: string, sourceFiles: string): string {
+  const links = parseSourceFileLinks(frameworkId, sourceFiles);
+  return links
+    .map(
+      (link) =>
+        `<a class="ext-link mono" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a>`
+    )
+    .join(' <span class="muted">·</span> ');
+}
+
 export function generateStandaloneHtmlReport(
   frameworks: AgentFramework[],
   scenarios: ScenarioRecommendation[],
   trends: TrendInsight[],
-  functionalTopics: FunctionalSubsystemTopic[] = FUNCTIONAL_SUBSYSTEM_TOPICS
+  functionalTopics: FunctionalSubsystemTopic[] = FUNCTIONAL_SUBSYSTEM_TOPICS,
+  supplements: EcosystemSupplement[] = ECOSYSTEM_SUPPLEMENTS
 ): string {
   const overviewRows = frameworks
-    .map(
-      (fw) => `
+    .map((fw) => {
+      const links = getFrameworkLinks(fw.id);
+      const repoHtml = links
+        ? `<a class="ext-link" href="${escapeHtml(links.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fw.repo)} ↗</a>`
+        : escapeHtml(fw.repo);
+      const docsHtml = links
+        ? `<a class="ext-link" href="${escapeHtml(links.docsUrl)}" target="_blank" rel="noopener noreferrer">文档 ↗</a>`
+        : '';
+
+      return `
       <tr>
-        <td><strong>${escapeHtml(fw.name)}</strong><br/><span class="muted">${escapeHtml(fw.repo)}</span></td>
+        <td>
+          <strong>${escapeHtml(fw.name)}</strong><br/>
+          <span class="muted">${repoHtml}${docsHtml ? ` · ${docsHtml}` : ''}</span>
+        </td>
         <td>${escapeHtml(fw.categoryLabel)}<br/><span class="muted">${escapeHtml(fw.language)}</span></td>
         <td>${escapeHtml(fw.functionalDetails.builtInTools)}</td>
         <td>${escapeHtml(fw.functionalDetails.sandboxBackend)}</td>
@@ -248,16 +362,21 @@ export function generateStandaloneHtmlReport(
         <td>${escapeHtml(fw.functionalDetails.schedulingAndSteering)}</td>
         <td>${escapeHtml(fw.functionalDetails.longTermMemoryGovernance)}</td>
         <td>${escapeHtml(fw.capabilities.multiAgent.summary)}</td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('\n');
 
   const subsystemTables = functionalTopics
-    .map(
-      (topic) => `
+    .map((topic) => {
+      const diagramHtml = SUBSYSTEM_DIAGRAMS[topic.id]
+        ? renderDiagramToSvgString(SUBSYSTEM_DIAGRAMS[topic.id])
+        : '';
+
+      return `
       <h3>${escapeHtml(topic.title)}</h3>
       <p class="muted">${escapeHtml(topic.subtitle)}</p>
       <p><strong>工程结论：</strong>${escapeHtml(topic.engineeringTakeaway)}</p>
+      ${diagramHtml}
       <table>
         <thead>
           <tr>
@@ -267,17 +386,21 @@ export function generateStandaloneHtmlReport(
         </thead>
         <tbody>
           ${topic.rows
-            .map(
-              (row) => `
+            .map((row) => {
+              const links = getFrameworkLinks(row.frameworkId);
+              const nameHtml = links
+                ? `<a class="ext-link" href="${escapeHtml(links.repoUrl)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(row.frameworkName)}</strong> ↗</a>`
+                : `<strong>${escapeHtml(row.frameworkName)}</strong>`;
+              return `
             <tr>
-              <td><strong>${escapeHtml(row.frameworkName)}</strong></td>
+              <td>${nameHtml}</td>
               ${row.cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}
-            </tr>`
-            )
+            </tr>`;
+            })
             .join('\n')}
         </tbody>
-      </table>`
-    )
+      </table>`;
+    })
     .join('\n');
 
   const securityAndDxRows = frameworks
@@ -298,18 +421,78 @@ export function generateStandaloneHtmlReport(
     )
     .join('\n');
 
+  const codeImplTables = SUBSYSTEM_IMPLEMENTATION_TABS.map((tab) => {
+    const diagramHtml = SUBSYSTEM_DIAGRAMS[tab.key]
+      ? renderDiagramToSvgString(SUBSYSTEM_DIAGRAMS[tab.key])
+      : '';
+    const rows = frameworks
+      .map((fw) => {
+        const detail = (CODE_IMPLEMENTATIONS[fw.id] ?? []).find((d) => d.subsystem === tab.key);
+        if (!detail) return '';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(fw.shortName)}</strong></td>
+            <td>${renderSourceLinksHtml(fw.id, detail.sourceFiles)}</td>
+            <td class="mono">${escapeHtml(detail.coreSymbols)}</td>
+            <td>${escapeHtml(detail.mechanism)}</td>
+          </tr>`;
+      })
+      .join('\n');
+
+    return `
+      <h3>${escapeHtml(tab.label)}（${escapeHtml(tab.shortDesc)}）</h3>
+      ${tab.key === 'tools' ? diagramHtml : ''}
+      <table>
+        <thead>
+          <tr>
+            <th>框架</th>
+            <th>核心源码模块路径（点击跳转仓库）</th>
+            <th>关键类 / 函数 / 协议符号</th>
+            <th>底层代码实现机制</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>`;
+  }).join('\n');
+
   const deepDives = frameworks
-    .map(
-      (fw) => `
-      <article class="card">
+    .map((fw) => {
+      const links = getFrameworkLinks(fw.id);
+      const flowDiagramHtml = FRAMEWORK_FLOW_DIAGRAMS[fw.id]
+        ? renderDiagramToSvgString(FRAMEWORK_FLOW_DIAGRAMS[fw.id])
+        : '';
+
+      const repoLinkHtml = links
+        ? `<a class="ext-link" href="${escapeHtml(links.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fw.repo)} ↗</a>`
+        : escapeHtml(fw.repo);
+      const docsLinkHtml = links
+        ? `<a class="ext-link" href="${escapeHtml(links.docsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(links.docsLabel)} ↗</a>`
+        : '';
+
+      const implBlocks = getCodeImplementations(fw.id)
+        .map(
+          (impl) => `
+          <div class="impl-box">
+            <p><strong>${escapeHtml(impl.subsystemLabel)}：</strong>${renderSourceLinksHtml(fw.id, impl.sourceFiles)} <span class="muted">·</span> <span class="mono">${escapeHtml(impl.coreSymbols)}</span></p>
+            <p>${escapeHtml(impl.mechanism)}</p>
+            <pre><code>${escapeHtml(impl.codeExcerpt)}</code></pre>
+          </div>`
+        )
+        .join('\n');
+
+      return `
+      <article class="card" id="fw-${escapeHtml(fw.id)}">
         <div class="card-head">
           <div>
-            <h3>${escapeHtml(fw.name)} <span class="muted">(${escapeHtml(fw.repo)})</span></h3>
+            <h3>${escapeHtml(fw.name)} <span class="muted">(${repoLinkHtml})</span></h3>
             <p class="tagline">${escapeHtml(fw.tagline)}</p>
           </div>
-          <div class="meta-line">${escapeHtml(fw.categoryLabel)} · ${escapeHtml(fw.language)} · ${escapeHtml(fw.license)} · ${escapeHtml(fw.starTier)}</div>
+          <div class="meta-line">${escapeHtml(fw.categoryLabel)} · ${escapeHtml(fw.language)} · ${escapeHtml(fw.license)} · ${escapeHtml(fw.starTier)}${docsLinkHtml ? ` · ${docsLinkHtml}` : ''}</div>
         </div>
         <p><strong>架构总述：</strong>${escapeHtml(fw.architectureSummary)}</p>
+        ${flowDiagramHtml}
         <ul>
           ${fw.architectureLayers.map((layer) => `<li>${escapeHtml(layer)}</li>`).join('')}
         </ul>
@@ -327,9 +510,10 @@ export function generateStandaloneHtmlReport(
             <p><strong>无头服务接口：</strong>${escapeHtml(fw.functionalDetails.serverAndHeadlessApi)}</p>
           </div>
         </div>
-        <pre><code>${escapeHtml(fw.codeSnippet)}</code></pre>
-      </article>`
-    )
+        <h4>核心代码实现与关键模块剖析</h4>
+        ${implBlocks}
+      </article>`;
+    })
     .join('\n');
 
   const scenarioRows = scenarios
@@ -339,8 +523,8 @@ export function generateStandaloneHtmlReport(
       return `
       <tr>
         <td><strong>${escapeHtml(sc.title)}</strong><br/><span class="muted">${escapeHtml(sc.context)}</span></td>
-        <td><strong>${escapeHtml(primary?.name ?? sc.primaryId)}</strong></td>
-        <td>${escapeHtml(runnerUp?.name ?? sc.runnerUpId)}</td>
+        <td><a class="ext-link" href="#fw-${escapeHtml(sc.primaryId)}"><strong>${escapeHtml(primary?.name ?? sc.primaryId)}</strong></a></td>
+        <td><a class="ext-link" href="#fw-${escapeHtml(sc.runnerUpId)}">${escapeHtml(runnerUp?.name ?? sc.runnerUpId)}</a></td>
         <td>${escapeHtml(sc.rationale)}</td>
         <td>${escapeHtml(sc.pitfallToAvoid)}</td>
       </tr>`;
@@ -358,6 +542,25 @@ export function generateStandaloneHtmlReport(
     )
     .join('\n');
 
+  const supplementRows = supplements
+    .map((item) => {
+      const links = getSupplementLinks(item.name);
+      const linkList = links
+        .map(
+          (l) =>
+            `<a class="ext-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`
+        )
+        .join(' · ');
+      return `
+      <tr>
+        <td><strong>${escapeHtml(item.name)}</strong>${linkList ? `<br/><span class="muted">${linkList}</span>` : ''}</td>
+        <td>${escapeHtml(item.owner)}</td>
+        <td>${escapeHtml(item.positioning)}</td>
+        <td>${escapeHtml(item.keyDifference)}</td>
+      </tr>`;
+    })
+    .join('\n');
+
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -373,30 +576,37 @@ export function generateStandaloneHtmlReport(
     h3 { font-size: 17px; margin-top: 28px; margin-bottom: 6px; }
     .meta-line { font-size: 13px; color: #57534E; margin-bottom: 16px; }
     .muted { color: #57534E; font-size: 12px; }
+    .ext-link { color: #1E3A8A; text-decoration: none; border-bottom: 1px dashed rgba(30, 58, 138, 0.35); }
+    .ext-link:hover { border-bottom-style: solid; color: #172554; }
     table { width: 100%; border-collapse: collapse; margin: 16px 0 28px; background: #FFFFFF; border: 1px solid #E5DFD3; font-size: 12.5px; }
     th, td { border: 1px solid #E5DFD3; padding: 9px 11px; text-align: left; vertical-align: top; }
     th { background: #F3EFE7; font-weight: 600; color: #1C1917; }
     .num { font-family: ui-monospace, SFMono-Regular, monospace; text-align: right; white-space: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px; }
+    .impl-box { border-top: 1px solid #E5DFD3; padding-top: 12px; margin-top: 12px; }
     .card { background: #FFFFFF; border: 1px solid #E5DFD3; padding: 20px 24px; margin-bottom: 20px; border-radius: 6px; }
     .card-head { border-bottom: 1px solid #E5DFD3; padding-bottom: 10px; margin-bottom: 12px; }
     .tagline { color: #1E3A8A; font-weight: 500; margin: 4px 0 0; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     pre { background: #1C1917; color: #FBF9F5; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
     .trend-item { background: #FFFFFF; border: 1px solid #E5DFD3; padding: 16px 20px; margin-bottom: 12px; border-radius: 6px; }
+    .diagram-figure { margin: 16px 0 22px; background: #FBF9F5; border: 1px solid #E5DFD3; border-radius: 6px; padding: 14px 16px; }
+    .diagram-title { font-size: 13px; font-weight: 600; color: #1C1917; margin-bottom: 8px; }
+    .diagram-caption { font-size: 11.5px; color: #57534E; margin-top: 8px; }
     @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="meta-line">2026 年 11 月 · 深度架构与功能调研报告 · 涵盖 8 大主流开源 Agent 框架</div>
-    <h1>开源 AI Agent 框架架构设计、核心功能机制与生态深度对比报告</h1>
-    <p>本报告聚焦 OpenCode、DeepSeek Harness (dsh)、Pi (pi-mono)、OpenHands、Goose、LangGraph、CrewAI 与 AutoGen 八大代表性开源框架，深入拆解其内置工具链、OS 沙箱隔离、权限与防死循环熔断、Shadow-Git/DAG 状态回滚、上下文压缩与 KV Cache 优化、跨会话记忆治理、调度/纠偏机制及服务化接口。</p>
+    <div class="meta-line">2026 年 11 月 · 深度架构与代码实现调研报告 · 涵盖 8 大主流开源 Agent 框架</div>
+    <h1>开源 AI Agent 框架架构设计、核心功能机制与代码实现深度对比报告</h1>
+    <p>本报告聚焦 OpenCode、DeepSeek Harness (dsh)、Pi (pi-mono)、OpenHands、Goose、LangGraph、CrewAI 与 AutoGen 八大代表性开源框架，深入拆解其内置工具链、OS 沙箱隔离、权限与防死循环熔断、Shadow-Git/DAG 状态回滚、上下文压缩与 KV Cache 优化、跨会话记忆治理、调度/纠偏机制、服务化接口、底层源码实现与各子系统控制流图。</p>
 
     <h2>01. 核心功能机制全景对比表</h2>
     <table>
       <thead>
         <tr>
-          <th>框架与仓库</th>
+          <th>框架与仓库链接</th>
           <th>流派与语言</th>
           <th>内置工具链</th>
           <th>沙箱底层机制</th>
@@ -411,10 +621,13 @@ export function generateStandaloneHtmlReport(
       </tbody>
     </table>
 
-    <h2>02. 五大功能子系统专题深度对比</h2>
+    <h2>02. 五大功能子系统专题深度对比与流程示意图</h2>
     ${subsystemTables}
 
-    <h2>03. 安全态势、状态恢复、无头接口与评分对照表</h2>
+    <h2>03. 六大子系统源码实现与核心模块对照</h2>
+    ${codeImplTables}
+
+    <h2>04. 安全态势、状态恢复、无头接口与评分对照表</h2>
     <table>
       <thead>
         <tr>
@@ -435,10 +648,10 @@ export function generateStandaloneHtmlReport(
       </tbody>
     </table>
 
-    <h2>04. 八大框架深度架构与功能剖析</h2>
+    <h2>05. 八大框架深度架构、流程图与源码实现剖析</h2>
     ${deepDives}
 
-    <h2>05. 适用场景与选型决策表</h2>
+    <h2>06. 适用场景与选型决策表</h2>
     <table>
       <thead>
         <tr>
@@ -454,8 +667,22 @@ export function generateStandaloneHtmlReport(
       </tbody>
     </table>
 
-    <h2>06. 2026 技术演进趋势与架构共识</h2>
+    <h2>07. 2026 技术演进趋势与周边关联生态图谱</h2>
     ${trendBlocks}
+    <h3>周边关联生态参考坐标</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>项目 / 套件</th>
+          <th>所属生态</th>
+          <th>核心定位</th>
+          <th>与八大框架的关键差异</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${supplementRows}
+      </tbody>
+    </table>
   </div>
 </body>
 </html>`;

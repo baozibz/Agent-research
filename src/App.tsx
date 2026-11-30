@@ -5,14 +5,19 @@ import {
   FRAMEWORKS,
   FUNCTIONAL_SUBSYSTEM_TOPICS,
   SCENARIO_RECOMMENDATIONS,
+  TASK_PROFILES,
   TREND_INSIGHTS,
   type FunctionalSubsystemTopic,
+  type TaskId,
 } from './data/frameworks';
+import type { SubsystemImplementationKey } from './data/codeImplementations';
 import {
+  evaluateTaskCompatibility,
   filterFrameworks,
   generateStandaloneHtmlReport,
   sortFrameworks,
   type CategoryFilter,
+  type FrameworkCompatibilityResult,
   type MatrixViewMode,
   type SortField,
 } from './utils/reportLogic';
@@ -28,19 +33,68 @@ export default function App() {
   const [viewMode, setViewMode] = useState<MatrixViewMode>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortField>('default');
+  const [selectedTaskIds, setSelectedTaskIds] = useState<TaskId[]>(['coding']);
   const [activeFunctionalTopic, setActiveFunctionalTopic] =
     useState<FunctionalSubsystemTopic['id']>('sandbox');
   const [selectedFrameworkId, setSelectedFrameworkId] = useState<string>('opencode');
+  const [selectedImplSubsystem, setSelectedImplSubsystem] =
+    useState<SubsystemImplementationKey>('sandbox');
   const [compareIds, setCompareIds] = useState<string[]>(['opencode', 'dsh', 'pi']);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(
     SCENARIO_RECOMMENDATIONS[0].id
   );
   const [exportSuccess, setExportSuccess] = useState(false);
 
+  const handleSelectFrameworkAndSubsystem = (
+    frameworkId: string,
+    subsystem?: SubsystemImplementationKey
+  ) => {
+    setSelectedFrameworkId(frameworkId);
+    if (subsystem) {
+      setSelectedImplSubsystem(subsystem);
+    }
+  };
+
+  const compatibilityResults = useMemo(
+    () => evaluateTaskCompatibility(FRAMEWORKS, TASK_PROFILES, selectedTaskIds),
+    [selectedTaskIds]
+  );
+
+  const compatibilityMap = useMemo(() => {
+    const map: Record<string, FrameworkCompatibilityResult> = {};
+    for (const item of compatibilityResults) {
+      map[item.framework.id] = item;
+    }
+    return map;
+  }, [compatibilityResults]);
+
   const visibleFrameworks = useMemo(() => {
     const filtered = filterFrameworks(FRAMEWORKS, categoryFilter, searchQuery);
-    return sortFrameworks(filtered, sortBy);
-  }, [categoryFilter, searchQuery, sortBy]);
+    return sortFrameworks(filtered, sortBy, compatibilityMap);
+  }, [categoryFilter, searchQuery, sortBy, compatibilityMap]);
+
+  const handleToggleTask = (taskId: TaskId) => {
+    setSelectedTaskIds((prev) => {
+      const next = prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId];
+      if (next.length === 0 && sortBy === 'taskFit') {
+        setSortBy('default');
+      }
+      return next;
+    });
+  };
+
+  const handleSetTasks = (taskIds: TaskId[]) => {
+    setSelectedTaskIds(taskIds);
+  };
+
+  const handleClearTasks = () => {
+    setSelectedTaskIds([]);
+    if (sortBy === 'taskFit') {
+      setSortBy('default');
+    }
+  };
 
   const handleToggleCompareId = (id: string) => {
     setCompareIds((prev) => {
@@ -66,7 +120,8 @@ export default function App() {
       FRAMEWORKS,
       SCENARIO_RECOMMENDATIONS,
       TREND_INSIGHTS,
-      FUNCTIONAL_SUBSYSTEM_TOPICS
+      FUNCTIONAL_SUBSYSTEM_TOPICS,
+      ECOSYSTEM_SUPPLEMENTS
     );
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -105,19 +160,29 @@ export default function App() {
           onSortChange={setSortBy}
           onSelectFramework={setSelectedFrameworkId}
           onResetFilters={handleResetFilters}
+          tasks={TASK_PROFILES}
+          selectedTaskIds={selectedTaskIds}
+          onToggleTask={handleToggleTask}
+          onSetTasks={handleSetTasks}
+          onClearTasks={handleClearTasks}
+          compatibilityResults={compatibilityResults}
+          compatibilityMap={compatibilityMap}
         />
 
         <FunctionalDeepDive
+          frameworks={FRAMEWORKS}
           topics={FUNCTIONAL_SUBSYSTEM_TOPICS}
           activeTopicId={activeFunctionalTopic}
           onSelectTopic={setActiveFunctionalTopic}
-          onSelectFramework={setSelectedFrameworkId}
+          onSelectFrameworkAndSubsystem={handleSelectFrameworkAndSubsystem}
         />
 
         <FrameworkDeepDive
           frameworks={FRAMEWORKS}
           selectedId={selectedFrameworkId}
           onSelectFramework={setSelectedFrameworkId}
+          selectedSubsystem={selectedImplSubsystem}
+          onSelectSubsystem={setSelectedImplSubsystem}
           compareIds={compareIds}
           onToggleCompareId={handleToggleCompareId}
         />

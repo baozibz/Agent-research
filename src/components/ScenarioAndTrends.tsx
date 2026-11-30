@@ -1,9 +1,11 @@
+import { ExternalLink } from 'lucide-react';
 import type {
   AgentFramework,
   EcosystemSupplement,
   ScenarioRecommendation,
   TrendInsight,
 } from '../data/frameworks';
+import { getFrameworkLinks, getSupplementLinks } from '../data/frameworkLinks';
 import { findScenarioById } from '../utils/reportLogic';
 
 interface ScenarioAndTrendsProps {
@@ -92,16 +94,29 @@ export function ScenarioAndTrends({
                         {primaryFw?.name ?? activeScenario.primaryId}
                       </span>
                       {primaryFw && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onJumpToFramework(primaryFw.id);
-                            document.getElementById('deep-dive')?.scrollIntoView({ behavior: 'smooth' });
-                          }}
-                          className="text-xs font-medium text-[#1E3A8A] underline underline-offset-4 cursor-pointer"
-                        >
-                          查看架构详情
-                        </button>
+                        <div className="flex items-center gap-2.5 text-xs">
+                          {getFrameworkLinks(primaryFw.id) && (
+                            <a
+                              href={getFrameworkLinks(primaryFw.id)?.repoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 font-medium text-[#57534E] hover:text-[#1E3A8A] hover:underline underline-offset-4"
+                            >
+                              <span>仓库</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onJumpToFramework(primaryFw.id);
+                              document.getElementById('deep-dive')?.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="font-medium text-[#1E3A8A] underline underline-offset-4 cursor-pointer"
+                          >
+                            查看架构详情
+                          </button>
+                        </div>
                       )}
                     </div>
                     <div className="mt-1 text-xs text-[#57534E]">{primaryFw?.paradigm}</div>
@@ -114,16 +129,29 @@ export function ScenarioAndTrends({
                         {runnerUpFw?.name ?? activeScenario.runnerUpId}
                       </span>
                       {runnerUpFw && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onJumpToFramework(runnerUpFw.id);
-                            document.getElementById('deep-dive')?.scrollIntoView({ behavior: 'smooth' });
-                          }}
-                          className="text-xs font-medium text-[#44403C] underline underline-offset-4 cursor-pointer"
-                        >
-                          查看架构详情
-                        </button>
+                        <div className="flex items-center gap-2.5 text-xs">
+                          {getFrameworkLinks(runnerUpFw.id) && (
+                            <a
+                              href={getFrameworkLinks(runnerUpFw.id)?.repoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 font-medium text-[#57534E] hover:text-[#1E3A8A] hover:underline underline-offset-4"
+                            >
+                              <span>仓库</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onJumpToFramework(runnerUpFw.id);
+                              document.getElementById('deep-dive')?.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="font-medium text-[#44403C] underline underline-offset-4 cursor-pointer"
+                          >
+                            查看架构详情
+                          </button>
+                        </div>
                       )}
                     </div>
                     <div className="mt-1 text-xs text-[#57534E]">{runnerUpFw?.paradigm}</div>
@@ -233,18 +261,41 @@ export function ScenarioAndTrends({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5DFD3]">
-                  {supplements.map((item) => (
-                    <tr key={item.name} className="align-top hover:bg-[#FBF9F5]">
-                      <td className="px-4 py-3 font-semibold text-[#1C1917] whitespace-nowrap">
-                        {item.name}
-                      </td>
-                      <td className="px-3 py-3 text-[#57534E] whitespace-nowrap">{item.owner}</td>
-                      <td className="px-3 py-3 text-[#44403C]">{item.positioning}</td>
-                      <td className="px-3 py-3 leading-relaxed text-[#44403C]">
-                        {item.keyDifference}
-                      </td>
-                    </tr>
-                  ))}
+                  {supplements.map((item) => {
+                    const extLinks = getSupplementLinks(item.name);
+                    return (
+                      <tr key={item.name} className="align-top hover:bg-[#FBF9F5]">
+                        <td className="px-4 py-3 font-semibold text-[#1C1917] whitespace-nowrap">
+                          <div>{item.name}</div>
+                          {extLinks.length > 0 && (
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-[#1E3A8A]">
+                              {extLinks.map((l, idx) => (
+                                <span key={l.url} className="inline-flex items-center gap-1.5">
+                                  <a
+                                    href={l.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-0.5 hover:underline underline-offset-2"
+                                  >
+                                    <span>{l.label}</span>
+                                    <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                                  </a>
+                                  {idx < extLinks.length - 1 && (
+                                    <span className="text-[#78716C]" aria-hidden="true">·</span>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-[#57534E] whitespace-nowrap">{item.owner}</td>
+                        <td className="px-3 py-3 text-[#44403C]">{item.positioning}</td>
+                        <td className="px-3 py-3 leading-relaxed text-[#44403C]">
+                          {item.keyDifference}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
