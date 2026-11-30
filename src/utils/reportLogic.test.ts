@@ -164,10 +164,13 @@ test('all framework, supplement, and source file links resolve to valid https UR
     }
   }
 
-  const ocPermLinks = parseSourceFileLinks('opencode', 'packages/opencode/src/tool/bash.ts · permission/next.ts');
+  const ocPermLinks = parseSourceFileLinks(
+    'opencode',
+    'packages/core/src/tool/plugin/shell.ts · permission/policy.ts'
+  );
   assert.equal(
     ocPermLinks[1].url,
-    'https://github.com/anomalyco/opencode/blob/HEAD/packages/opencode/src/permission/next.ts'
+    'https://github.com/anomalyco/opencode/blob/HEAD/packages/core/src/permission/policy.ts'
   );
 
   for (const sup of ECOSYSTEM_SUPPLEMENTS) {
@@ -203,7 +206,7 @@ test('generateStandaloneHtmlReport includes SVG diagrams, clickable external lin
   assert.ok(html.includes('<svg'));
   assert.ok(html.includes('图 1：三大沙箱隔离架构执行路径对照图'));
   assert.ok(html.includes('OpenCode 运行时主循环与 Shadow-Git / Bus 协同流程图'));
-  assert.ok(html.includes('https://github.com/anomalyco/opencode/blob/HEAD/packages/opencode/src/snapshot/index.ts'));
+  assert.ok(html.includes('https://github.com/anomalyco/opencode/blob/HEAD/packages/core/src/snapshot.ts'));
   assert.ok(html.includes('https://github.com/badlogic/pi-mono/blob/HEAD/packages/agent/src/agent-loop.ts'));
   assert.ok(html.includes('https://github.com/deepseek-ai/deepseek-harness'));
   assert.ok(html.includes('https://github.com/openclaw/openclaw'));

@@ -40,15 +40,17 @@ export const FRAMEWORK_LINKS: Record<string, FrameworkLinkInfo> = {
   },
   openhands: {
     repoUrl: 'https://github.com/All-Hands-AI/OpenHands',
+    secondaryRepoUrl: 'https://github.com/OpenHands/software-agent-sdk',
+    secondaryRepoLabel: 'OpenHands/software-agent-sdk',
     docsUrl: 'https://docs.all-hands.dev/',
     docsLabel: 'OpenHands 官方文档',
-    sourceRepoUrl: 'https://github.com/All-Hands-AI/OpenHands',
+    sourceRepoUrl: 'https://github.com/OpenHands/software-agent-sdk',
   },
   goose: {
-    repoUrl: 'https://github.com/block/goose',
+    repoUrl: 'https://github.com/aaif-goose/goose',
     docsUrl: 'https://block.github.io/goose/',
     docsLabel: 'Goose 官方文档',
-    sourceRepoUrl: 'https://github.com/block/goose',
+    sourceRepoUrl: 'https://github.com/aaif-goose/goose',
   },
   langgraph: {
     repoUrl: 'https://github.com/langchain-ai/langgraph',
@@ -117,12 +119,16 @@ export function resolveSourceFileUrl(frameworkId: string, rawToken: string): str
     case 'opencode': {
       const fullPath = token.startsWith('packages/')
         ? token
-        : `packages/opencode/src/${token}`;
+        : `packages/core/src/${token}`;
       return buildGithubPathUrl(baseRepo, fullPath);
     }
     case 'dsh': {
       if (token.startsWith('packages/')) {
         return buildGithubPathUrl(baseRepo, token);
+      }
+      if (token.startsWith('dsh-subagent-')) {
+        const subDir = token.replace(/^dsh-/, '');
+        return buildGithubPathUrl(baseRepo, `packages/subagent/${subDir}/`);
       }
       if (token.startsWith('dsh-')) {
         return buildGithubPathUrl(baseRepo, 'packages/');
@@ -137,8 +143,11 @@ export function resolveSourceFileUrl(frameworkId: string, rawToken: string): str
       return buildGithubPathUrl(baseRepo, fullPath);
     }
     case 'openhands': {
-      if (token === 'openhands-workspace/') {
-        return buildGithubPathUrl(baseRepo, 'openhands/runtime/');
+      if (token.startsWith('openhands-sdk/') || token.startsWith('openhands-workspace/')) {
+        return buildGithubPathUrl(baseRepo, token);
+      }
+      if (token.startsWith('openhands/sdk/')) {
+        return buildGithubPathUrl(baseRepo, `openhands-sdk/${token}`);
       }
       return buildGithubPathUrl(baseRepo, token);
     }
@@ -174,10 +183,13 @@ export function resolveSourceFileUrl(frameworkId: string, rawToken: string): str
         const sub = token.slice('crewai-tools/'.length);
         return buildGithubPathUrl('https://github.com/crewAIInc/crewAI-tools', sub);
       }
-      if (token.startsWith('src/')) {
+      if (token.startsWith('lib/')) {
         return buildGithubPathUrl(baseRepo, token);
       }
-      return buildGithubPathUrl(baseRepo, `src/crewai/${token}`);
+      if (token.startsWith('src/')) {
+        return buildGithubPathUrl(baseRepo, `lib/crewai/${token}`);
+      }
+      return buildGithubPathUrl(baseRepo, `lib/crewai/src/crewai/${token}`);
     }
     case 'autogen': {
       if (token.startsWith('python/')) {

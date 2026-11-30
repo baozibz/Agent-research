@@ -57,11 +57,11 @@ export const CODE_IMPLEMENTATIONS: Record<string, CodeImplementationDetail[]> = 
     {
       subsystem: 'sandbox',
       subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'packages/opencode/src/tool/bash.ts · permission/next.ts',
+      sourceFiles: 'packages/core/src/tool/plugin/shell.ts · packages/core/src/shell/parse.ts · packages/core/src/permission/policy.ts',
       coreSymbols: 'BashTool.execute · external_directory · tree-sitter bash AST',
       mechanism:
-        'OpenCode 核心不内置 OS 内核或 Docker 容器沙箱，而是在 tool/bash.ts 中使用 tree-sitter 解析 Bash 命令行 AST，提取子命令与路径参数；在读取或写入文件前由路径规范化校验器比对当前工作区根路径，若路径越界则触发 external_directory 权限规则交由 PermissionNext 拦截（ask/deny）。生产容器隔离需在外部以 Docker / Bubblewrap 只读挂载启动进程。',
-      codeExcerpt: `// packages/opencode/src/tool/bash.ts 概念实现流程
+        'OpenCode 核心不内置 OS 内核或 Docker 容器沙箱，而是在 shell/parse.ts 与 tool/plugin/shell.ts 中解析 Bash 命令行 AST，提取子命令与路径参数；在读取或写入文件前由路径规范化校验器比对当前工作区根路径，若路径越界则触发 external_directory 权限规则交由 Permission 策略模块拦截（ask/deny）。生产容器隔离需在外部以 Docker / Bubblewrap 只读挂载启动进程。',
+      codeExcerpt: `// packages/core/src/tool/plugin/shell.ts & shell/parse.ts 概念实现流程
 const tree = await parser.parse(args.command);
 const patterns = extractCommandPrefixesAndPaths(tree);
 for (const targetPath of patterns.paths) {
@@ -74,18 +74,18 @@ const proc = Bun.spawn(["bash", "-c", args.command], { cwd: args.workdir });`,
     {
       subsystem: 'permissions',
       subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'packages/opencode/src/permission/next.ts · session/processor.ts',
+      sourceFiles: 'packages/core/src/permission.ts · permission/policy.ts · session/runner/step.ts',
       coreSymbols: 'PermissionNext.evaluate · Wildcard.match · doom_loop 检测器',
       mechanism:
-        'PermissionNext.evaluate 按规则数组顺序通过 Wildcard.match 比对工具名与参数模式（如 bash 命令前缀 git status -> allow、rm -rf * -> deny），支持会话级临时放行缓存（always）；同时在 session/processor.ts 的主推理循环中持续比对连续工具调用签名，若同一工具携带完全一致的参数连续出现 3 次，自动触发 doom_loop 规则（默认 ask）挂起循环。',
-      codeExcerpt: `// packages/opencode/src/permission/next.ts & session/processor.ts
+        'Permission 评估器按规则数组顺序通过通配符比对工具名与参数模式（如 bash 命令前缀 git status -> allow、rm -rf * -> deny），支持会话级临时放行缓存（always）；同时在 session/runner/step.ts 的主推理循环中持续比对连续工具调用签名，若同一工具携带完全一致的参数连续出现 3 次，自动触发 doom_loop 规则（默认 ask）挂起循环。',
+      codeExcerpt: `// packages/core/src/permission/policy.ts & session/runner/step.ts
 export function evaluate(permission: string, pattern: string, ruleset: Rule[]) {
   const matched = ruleset.findLast(
     (r) => Wildcard.match(permission, r.permission) && Wildcard.match(pattern, r.pattern)
   );
   return matched?.action ?? "ask";
 }
-// processor.ts: 连续 3 次相同 tool + input 触发 doom_loop 熔断
+// step.ts: 连续 3 次相同 tool + input 触发 doom_loop 熔断
 if (lastThreeCalls.every((c) => c.tool === cur.tool && deepEqual(c.input, cur.input))) {
   await PermissionNext.ask({ permission: "doom_loop", patterns: [cur.tool] });
 }`,
@@ -93,27 +93,27 @@ if (lastThreeCalls.every((c) => c.tool === cur.tool && deepEqual(c.input, cur.in
     {
       subsystem: 'scheduling',
       subsystemLabel: '调度与并发实现',
-      sourceFiles: 'packages/opencode/src/session/prompt.ts · tool/task.ts · server/server.ts',
+      sourceFiles: 'packages/core/src/session/prompt.ts · tool/plugin/subagent.ts · packages/server/src/api.ts',
       coreSymbols: 'SessionPrompt.loop · TaskTool · Hono OpenAPI 3.1 SSE',
       mechanism:
-        'SessionPrompt.loop 驱动基于 Bun + AI SDK 的流式工具循环，每次工具结果回填 Part 列表后由 Bus.publish 推送 SSE 事件；TaskTool 负责派生子 Session（共享或降权权限集），受 max_parallel_subagents 控制并发度；server/server.ts 基于 Hono 与 hono-openapi 暴露完整的 OpenAPI 3.1 REST 与 /event SSE 实时流接口。',
-      codeExcerpt: `// packages/opencode/src/server/server.ts & tool/task.ts
+        'SessionPrompt.loop 驱动基于 Bun + AI SDK 的流式工具循环，每次工具结果回填 Part 列表后由 Bus.publish 推送 SSE 事件；subagent 工具负责派生子 Session（共享或降权权限集），受 max_parallel_subagents 控制并发度；packages/server/src/api.ts 基于 Hono 与 OpenAPI 暴露完整的 REST 与 /event SSE 实时流接口。',
+      codeExcerpt: `// packages/server/src/api.ts & tool/plugin/subagent.ts
 app.get("/event", (c) => streamSSE(c, async (stream) => {
   const unsub = Bus.subscribeAll((evt) => stream.writeSSE({ data: JSON.stringify(evt) }));
   c.req.raw.signal.addEventListener("abort", unsub);
 }));
-// TaskTool 派生隔离的子会话并等待完成载荷
+// 派生隔离的子会话并等待完成载荷
 const child = await Session.create({ parentID: ctx.sessionID, agent: args.subagent_type });
 await SessionPrompt.prompt({ sessionID: child.id, parts: [{ type: "text", text: args.prompt }] });`,
     },
     {
       subsystem: 'memory',
       subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'packages/opencode/src/snapshot/index.ts · session/compaction.ts',
+      sourceFiles: 'packages/core/src/snapshot.ts · session/compaction.ts',
       coreSymbols: 'Snapshot.track / patch / revert · SessionCompaction.process',
       mechanism:
         'Snapshot 引擎在用户数据目录（~/.local/share/opencode/snapshot/<projectId>）维护独立的 Shadow-Git 裸仓库，通过注入环境变量 GIT_DIR 与 GIT_WORK_TREE 执行 git add 与 git write-tree 生成不可变树哈希（完全不污染用户项目的真实 .git 提交记录）；/undo 时调用 Snapshot.revert 恢复磁盘文件并回退 Session Message/Part 游标。Compaction 模块在 Token 逼近模型窗口时触发独立摘要步。',
-      codeExcerpt: `// packages/opencode/src/snapshot/index.ts 核心原理
+      codeExcerpt: `// packages/core/src/snapshot.ts 核心原理
 async function gitArgs(worktree: string) {
   const gitDir = path.join(Global.Path.data, "snapshot", Instance.project.id);
   return ["--git-dir", gitDir, "--work-tree", worktree];
@@ -129,11 +129,11 @@ export async function revert(patches: Snapshot.Patch[]) {
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'packages/opencode/src/agent/agent.ts · tool/task.ts',
+      sourceFiles: 'packages/core/src/agent.ts · tool/plugin/subagent.ts',
       coreSymbols: 'Agent.Info · mode: "primary" | "subagent" · .opencode/agents/*.md',
       mechanism:
-        'agent/agent.ts 启动时扫描全局配置、项目 opencode.json 及 .opencode/agents/*.md（解析 YAML Frontmatter 获取 description、model、temperature 与 permission 覆盖项）。Primary 代理（build/plan）通过 @mention 或 TaskTool 唤醒 mode="subagent" 代理，运行时把子代理的私有权限规则叠合并至基础规则集末尾。',
-      codeExcerpt: `// packages/opencode/src/agent/agent.ts 权限叠加合并
+        'agent.ts 启动时扫描全局配置、项目 opencode.json 及 .opencode/agents/*.md（解析 YAML Frontmatter 获取 description、model、temperature 与 permission 覆盖项）。Primary 代理（build/plan）通过 @mention 或子代理工具唤醒 mode="subagent" 代理，运行时把子代理的私有权限规则叠合并至基础规则集末尾。',
+      codeExcerpt: `// packages/core/src/agent.ts 权限叠加合并
 const effectiveRules = PermissionNext.merge(
   globalPermission,
   agentConfig.permission // 子代理通常将 edit / bash 设为 deny
@@ -143,7 +143,7 @@ const subagentModel = agentConfig.model ?? parentSession.model;`,
     {
       subsystem: 'tools',
       subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'packages/opencode/src/bus/index.ts · tool/registry.ts · lsp/index.ts',
+      sourceFiles: 'packages/core/src/bus.ts · tool.ts · packages/schema/src/lsp-event.ts',
       coreSymbols: 'Bus.define / Bus.publish · Tool.define · LSPClient diagnostics',
       mechanism:
         '所有状态变更（file.edited、message.part.updated、permission.asked）通过 Zod 校验的 Bus.define 强类型事件总线广播；Tool.define 用 Zod 描述入参并统一注入 AbortSignal 与 ask() 审批句柄；lsp/index.ts 自动拉起对应语言的 Language Server，向模型提供代码定义跳转、引用查找与实时编译错误诊断。',
@@ -179,7 +179,7 @@ async confine(argv: string[], policy: SandboxPolicy) {
     {
       subsystem: 'permissions',
       subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'packages/core/ · packages/permissions/',
+      sourceFiles: 'packages/core/ · packages/interaction/permission-presets/',
       coreSymbols: 'Cordis Middleware Pipeline · Empty-Chair Auto-Deny',
       mechanism:
         '所有工具执行均经过 Cordis 注册的前置策略拦截管道，评估返回 allow / ask / deny。核心采用“Empty-Chair（空椅子）”安全原则：当规则命中 ask 时尝试调用注入的审批 UI 服务；如果处于无人头守护或子代理场景（未注册审批交互服务），管道直接判定为 deny，并把具体策略拒绝文本写入 tool_result 返回给 LLM 引导其更换方案。',
@@ -196,7 +196,7 @@ if (decision === "ask") {
     {
       subsystem: 'scheduling',
       subsystemLabel: '调度与并发实现',
-      sourceFiles: 'packages/schedule/ · packages/tool-jobs/',
+      sourceFiles: 'packages/schedule/ · packages/jobs/tool-jobs/',
       coreSymbols: '@deepseek-ai/dsh-schedule · Event Projection Fold · dsh-tool-jobs',
       mechanism:
         '区别于外挂系统 Crontab，dsh-schedule 将定时指令（after / at / every）作为一等公民事件写入会话不可变日志，启动或恢复会话时通过投影折叠函数（Event Fold）重建当前活跃定时器与触发时间戳，到期后直接向目标会话循环注入唤醒指令或派生新会话执行。',
@@ -213,10 +213,10 @@ function foldScheduleState(events: SessionEvent[]) {
     {
       subsystem: 'memory',
       subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'packages/session/ · packages/dsh-agent-memory/',
+      sourceFiles: 'packages/session/ · packages/session-query/session-query-sqlite/ · packages/compaction/',
       coreSymbols: 'Append-Only Trajectory · Static KV Partition · ctx.storageDomain.open',
       mechanism:
-        '会话层将完整交互作为不可变 Event-Sourced Trajectory 落盘，并通过 dsh-session-query-sqlite 建立只读投影索引供回放与分叉；提示词组装器将 System Prompt 固定置于静态分区，而把日期、Git 状态等动态信息后置至用户消息区以保护 Provider 端 KV Cache。dsh-agent-memory 插件通过 ctx.storageDomain.open 持久化记忆条目的同时，在 agent/pre-step 钩子中执行 Zod Schema 验证、TTL 清理、Jaccard 相似合并与 maxDepth 图谱遍历。',
+        '会话层将完整交互作为不可变 Event-Sourced Trajectory 落盘，并通过 dsh-session-query-sqlite 建立只读投影索引供回放与分叉；提示词组装器将 System Prompt 固定置于静态分区，而把日期、Git 状态等动态信息后置至用户消息区以保护 Provider 端 KV Cache。长期记忆与压缩插件通过 ctx.storageDomain.open 持久化记忆条目的同时，在 agent/pre-step 钩子中执行 Zod Schema 验证、TTL 清理与 Jaccard 相似合并。',
       codeExcerpt: `// dsh-agent-memory agent/pre-step 钩子治理流水线
 ctx.on("agent/pre-step", async (stepCtx) => {
   const domain = await ctx.storageDomain.open("agent-memory");
@@ -230,10 +230,10 @@ ctx.on("agent/pre-step", async (stepCtx) => {
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'packages/subagent/ · dsh-subagent-dsh-sdk · dsh-subagent-claude-code',
+      sourceFiles: 'packages/subagent/ · packages/subagent/subagent-dsh-sdk/ · packages/subagent/subagent-claude-code/',
       coreSymbols: '@deepseek-ai/dsh-subagent · maxActiveSubagents · maxDepth',
       mechanism:
-        'dsh-subagent 在 Cordis 中注册 subagent、send_message、interrupt_agent、list_agents 与 report 五个协作原语，并维护带 maxActiveSubagents 并发槽位与递归 maxDepth 计数器的准入池。具体运行时后端通过适配器可插拔：既可由 dsh-subagent-dsh-sdk 拉起隔离的 dsh 子进程，也可通过 dsh-subagent-claude-code / codex 将子任务路由给外部异构 Agent。',
+        'dsh-subagent 在 Cordis 中注册 subagent、send_message、interrupt_agent、list_agents 与 report 五个协作原语，并维护带 maxActiveSubagents 并发槽位与递归 maxDepth 计数器的准入池。具体运行时后端通过适配器可插拔：既可由 subagent-dsh-sdk 拉起隔离的 dsh 子进程，也可通过 subagent-claude-code / codex 将子任务路由给外部异构 Agent。',
       codeExcerpt: `// packages/subagent/ 准入控制与递归深度校验
 async function spawnSubagent(input: SpawnParams, currentDepth: number) {
   if (currentDepth >= config.maxDepth) throw new Error("MAX_SUBAGENT_DEPTH_EXCEEDED");
@@ -246,7 +246,7 @@ async function spawnSubagent(input: SpawnParams, currentDepth: number) {
     {
       subsystem: 'tools',
       subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'packages/core/ · packages/tool/',
+      sourceFiles: 'packages/core/ · packages/core/tools/',
       coreSymbols: 'Cordis ctx.inject · Profile / Bundle 分层补丁',
       mechanism:
         '基于具备时空可组合性的 Cordis 微内核，每个工具、模型适配器、PTY 伪终端和 UI 均是独立插件，通过 ctx.inject([...deps], apply) 声明依赖并借助可逆副作用（ctx.effect）支持运行时热卸载；企业定制时通过 Profile / Bundle 补丁表声明覆盖目标插件配置或替换子模块，无需 Fork 主仓库代码。',
@@ -355,7 +355,7 @@ const builtinTools = [readTool, writeTool, editTool, bashTool];
     {
       subsystem: 'sandbox',
       subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'openhands-workspace/ · openhands/runtime/impl/docker/',
+      sourceFiles: 'openhands-workspace/ · openhands-sdk/openhands/sdk/workspace/remote/',
       coreSymbols: 'DockerWorkspace · RemoteWorkspace · ActionExecutionServer',
       mechanism:
         'OpenHands 将运行环境抽象为独立的 Workspace 客户端与运行在容器内部的 ActionExecutionServer（HTTP/WebSocket 守护进程）。Agent 在宿主机或控制平面生成的每一条 Bash 或文件操作 Action，都经序列化通过 REST/WS 发送到隔离 Docker 容器或云端 Modal/K8s MicroVM 内的服务端执行，并配合 network_isolation 开关隔离外网请求。',
@@ -369,11 +369,11 @@ class DockerWorkspace(BaseWorkspace):
     {
       subsystem: 'permissions',
       subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'openhands/sdk/security/analyzer.py · openhands/sdk/security/confirmation_policy.py',
+      sourceFiles: 'openhands-sdk/openhands/sdk/security/analyzer.py · openhands-sdk/openhands/sdk/security/confirmation_policy.py',
       coreSymbols: 'SecurityAnalyzer · SecurityRisk (LOW/MEDIUM/HIGH) · ConfirmRisky',
       mechanism:
         '在 V1 SDK 中，Conversation 循环在调度待执行的 Tool Action 前先调用 SecurityAnalyzer.security_risk(action) 进行静态或 LLM 风险评估，打上 LOW / MEDIUM / HIGH / UNKNOWN 标签；随后交由 ConfirmationPolicy（如 ConfirmRisky(threshold=HIGH)）判断是否命中拦截阈值，一旦命中立即把会话状态机置为 WAITING_FOR_CONFIRMATION 挂起等待人工放行。',
-      codeExcerpt: `# openhands/sdk/security/confirmation_policy.py
+      codeExcerpt: `# openhands-sdk/openhands/sdk/security/confirmation_policy.py
 risk = self.security_analyzer.security_risk(action)
 if self.confirmation_policy.should_confirm(risk):
     self.state.execution_status = ConversationExecutionStatus.WAITING_FOR_CONFIRMATION
@@ -382,11 +382,11 @@ if self.confirmation_policy.should_confirm(risk):
     {
       subsystem: 'scheduling',
       subsystemLabel: '调度与并发实现',
-      sourceFiles: 'openhands/sdk/conversation/ · openhands/sdk/event/',
+      sourceFiles: 'openhands-sdk/openhands/sdk/conversation/ · openhands-sdk/openhands/sdk/event/',
       coreSymbols: 'Conversation.run() · EventStream · Stagnation / MaxIterations Guard',
       mechanism:
         'Conversation 类围绕不可变 EventStream 运行主状态机循环：每次迭代从 EventStream 切片视图构造 Prompt 请求模型，产出的 ActionEvent 写入流并分派给工具/沙箱执行，返回的 ObservationEvent 再次追加进流并通知所有订阅者（UI/WebSocket/日志器）。服务端层通过分布式沙箱池调度数百个并发 SWE 任务。',
-      codeExcerpt: `# openhands/sdk/conversation/ 核心迭代步
+      codeExcerpt: `# openhands-sdk/openhands/sdk/conversation/ 核心迭代步
 while not self.is_finished():
     view = View.from_events(self.state.events)
     if self.condenser.should_condense(view):
@@ -398,11 +398,11 @@ while not self.is_finished():
     {
       subsystem: 'memory',
       subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'openhands/sdk/context/condenser/llm_summarizing_condenser.py',
+      sourceFiles: 'openhands-sdk/openhands/sdk/context/condenser/llm_summarizing_condenser.py',
       coreSymbols: 'LLMSummarizingCondenser · Condensation Event · keep_first · MEMORY.md',
       mechanism:
         'LLMSummarizingCondenser 并不物理删除 EventStream 中的历史记录，而是计算窗口超限后保留前 keep_first 条初始任务目标与近期事件，调用摘要模型生成摘要并向 EventStream 追加一条携带 forgotten_event_ids 与 summary 的 Condensation 事件；后续 View 视图生成器自动过滤被遗忘事件并替换为该摘要。长期记忆则通过 load_memory=True 注入用户级与项目级 MEMORY.md。',
-      codeExcerpt: `# openhands/sdk/context/condenser/llm_summarizing_condenser.py
+      codeExcerpt: `# openhands-sdk/openhands/sdk/context/condenser/llm_summarizing_condenser.py
 class LLMSummarizingCondenser(Condenser):
     def condense(self, view: View) -> Condensation:
         head = view.events[:self.keep_first]
@@ -413,7 +413,7 @@ class LLMSummarizingCondenser(Condenser):
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'openhands/agenthub/ · openhands/sdk/agent/',
+      sourceFiles: 'openhands-sdk/openhands/sdk/subagent/ · openhands-sdk/openhands/sdk/agent/',
       coreSymbols: 'AgentDelegateAction · CodeActAgent · BrowsingAgent',
       mechanism:
         '主智能体（如 CodeActAgent）通过发出 AgentDelegateAction（指定目标代理名与子任务参数）在共享或嵌套的 Workspace 上下文里拉起专职子智能体（如负责操作 Playwright 无头浏览器的 BrowsingAgent 或测试验证代理），子代理完成后将 AgentDelegateObservation 回填进父 EventStream。',
@@ -426,7 +426,7 @@ action = AgentDelegateAction(
     {
       subsystem: 'tools',
       subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'openhands/sdk/tool/ · openhands/sdk/mcp/',
+      sourceFiles: 'openhands-sdk/openhands/sdk/tool/ · openhands-sdk/openhands/sdk/mcp/',
       coreSymbols: 'ToolDefinition · Action / Observation Pydantic Schema · MCPClient',
       mechanism:
         '所有工具（Bash、FileEditor、Browser、MCP 工具）均基于强类型 Pydantic Action/Observation 模型契约定义，天然支持序列化跨网络传输到容器内的 ActionExecutionServer 执行，并通过 FastMCP 客户端统一映射外部 MCP 工具Schema。',
@@ -443,11 +443,11 @@ class BashObservation(Observation):
     {
       subsystem: 'sandbox',
       subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'crates/goose/src/agents/extension_manager.rs',
+      sourceFiles: 'crates/goose/src/agents/extension_manager/mod.rs',
       coreSymbols: 'tokio::process::Command · RMCP Stdio Child Process',
       mechanism:
         'Goose 由 Rust 内核 oi-kit 驱动，设计定位为本地桌面与 CLI 高性能助手，内置 Developer 扩展及外部 stdio MCP 服务器直接通过 tokio::process::Command 在宿主机工作目录拉起运行，无内核级 Landlock/容器包装；企业或高危场景需外部用 Nix Flakes 或 DevContainer 运行整个 Goose 实例。',
-      codeExcerpt: `// crates/goose/src/agents/extension_manager.rs
+      codeExcerpt: `// crates/goose/src/agents/extension_manager/mod.rs
 let transport = TokioChildProcess::new(
     Command::new(&cmd).args(&args).current_dir(&working_dir)
 )?;
@@ -486,11 +486,11 @@ pub fn render_recipe_content(raw_yaml: &str, params: HashMap<String, String>) ->
     {
       subsystem: 'memory',
       subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'crates/goose/src/conversation/mod.rs · agents/agent.rs',
+      sourceFiles: 'crates/goose/src/context_mgmt/mod.rs · crates/oi-kit-provider-types/src/conversation/message.rs',
       coreSymbols: 'Conversation · oi-kit compact_messages · Builtin Memory MCP',
       mechanism:
-        'crates/goose/src/conversation/mod.rs 维护强类型 Message 序列与 Token 计数预算；当 agents/agent.rs 检测到上下文接近阈值时，调用 oi-kit 压缩管线将早期工具输出与对话轮次压缩为紧凑摘要消息；长期跨会话记忆则完全统一抽象为内置的 Memory MCP 扩展，由本地文件/SQLite 读写持久化。',
-      codeExcerpt: `// crates/goose/src/agents/agent.rs 上下文超限自动压缩判断
+        'crates/oi-kit-provider-types/src/conversation/ 维护强类型 Message 序列与 Token 计数预算；当 crates/goose/src/context_mgmt/mod.rs 检测到上下文接近阈值时，调用 oi-kit 压缩管线将早期工具输出与对话轮次压缩为紧凑摘要消息；长期跨会话记忆则完全统一抽象为内置的 Memory MCP 扩展，由本地文件/SQLite 读写持久化。',
+      codeExcerpt: `// crates/goose/src/context_mgmt/mod.rs 上下文超限自动压缩判断
 if self.token_usage_ratio(&conversation) > COMPACTION_THRESHOLD {
     conversation = compact_messages(&self.provider, &conversation).await?;
 }`,
@@ -498,7 +498,7 @@ if self.token_usage_ratio(&conversation) > COMPACTION_THRESHOLD {
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'crates/goose/src/agents/state_machine/ · recipe/mod.rs',
+      sourceFiles: 'crates/goose/src/agents/state_machine/ · agents/subagent_handler.rs · recipe/mod.rs',
       coreSymbols: 'SubRecipe · Subagents MCP Extension · ACP Protocol',
       mechanism:
         '一方面在 Recipe 层面支持嵌套 SubRecipe（为子任务分配独立的指令、模型与受限 MCP 扩展列表）以及通过 Subagents MCP 工具动态派生隔离会话；另一方面在网络协议层实现开放的 ACP（Agent Client Protocol），让 Goose 能作为标准客户端或节点与外部异构代理网格通信。',
@@ -513,7 +513,7 @@ pub struct SubRecipe {
     {
       subsystem: 'tools',
       subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'crates/goose/src/agents/extension_manager.rs',
+      sourceFiles: 'crates/goose/src/agents/extension_manager/mod.rs',
       coreSymbols: 'ExtensionManager · rmcp (Rust MCP SDK) · ExtensionConfig',
       mechanism:
         'Goose 几乎将全部工具能力统一沉淀到 MCP 协议层：ExtensionManager 基于官方 Rust MCP SDK（rmcp）统一管理内置扩展（developer、memory、computercontroller）与第三方 stdio / SSE / Streamable HTTP 服务器，负责工具列表聚合、命名空间前缀防冲突与并发路由。',
@@ -627,11 +627,11 @@ if not self.unsafe_mode:
     {
       subsystem: 'permissions',
       subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'src/crewai/task.py · agent.py',
+      sourceFiles: 'lib/crewai/src/crewai/task.py · lib/crewai/src/crewai/agent/core.py',
       coreSymbols: 'guardrail 校验循环 · guardrail_max_retries · human_input · max_iter / max_rpm',
       mechanism:
         'Task._execute_core 在 Agent 产出最终结果后执行挂载的 guardrail 校验函数（支持同步函数或 LLM 裁判）：若返回 (False, error_feedback)，框架自动拦截交付、把反馈注入上下文要求 Agent 重做，直至通过或达到 guardrail_max_retries；同时 Agent 内置 max_iter（单任务最大推理迭代）与 max_rpm（全局令牌桶限流）防死循环烧钱，human_input=True 则在最终返回前阻塞终端等待审阅意见。',
-      codeExcerpt: `# src/crewai/task.py guardrail 校验重做循环逻辑
+      codeExcerpt: `# lib/crewai/src/crewai/task.py guardrail 校验重做循环逻辑
 for attempt in range(self.guardrail_max_retries + 1):
     passed, result_or_err = self._invoke_guardrail(task_output)
     if passed:
@@ -641,11 +641,11 @@ for attempt in range(self.guardrail_max_retries + 1):
     {
       subsystem: 'scheduling',
       subsystemLabel: '调度与并发实现',
-      sourceFiles: 'src/crewai/crew.py · src/crewai/flow/flow.py',
+      sourceFiles: 'lib/crewai/src/crewai/crew.py · lib/crewai/src/crewai/flow/flow.py',
       coreSymbols: 'Process.sequential / hierarchical · async_execution · @start / @listen / @router',
       mechanism:
         'Crew.kickoff 按 Process.sequential 顺序推进或 Process.hierarchical 生成临时 Manager Agent 动态派单；标注 async_execution=True 的相邻 Task 通过线程池/Future 并发执行并在下游依赖节点 await 汇合。外层 Flow 引擎（flow.py）维护事件图监听器注册表，方法执行完按返回事件名触发所有 @listen/@router 匹配节点。',
-      codeExcerpt: `# src/crewai/flow/flow.py 事件路由注册与触发
+      codeExcerpt: `# lib/crewai/src/crewai/flow/flow.py 事件路由注册与触发
 class Flow(Generic[T]):
     @start()
     def fetch(self): ...
@@ -656,7 +656,7 @@ class Flow(Generic[T]):
     {
       subsystem: 'memory',
       subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'src/crewai/memory/ · flow/persistence/sqlite.py',
+      sourceFiles: 'lib/crewai/src/crewai/memory/ · flow/persistence/sqlite.py',
       coreSymbols: 'Memory.remember / recall · composite_score(semantic + recency + importance) · @persist',
       mechanism:
         '新版 CrewAI 统一 Memory 模块在 remember() 时由 LLM 自动分析文本语义域、分类标签与重要度权重；任务前由 contextual_memory 调用 recall() 结合“向量语义相似度 + 时间衰减 recency + 重要度 importance”复合排序召回上下文。Flows 则通过 @persist 装饰器在每次节点完成后将 Pydantic self.state 序列化存入 SQLiteFlowPersistence；respect_context_window=True 在超窗时触发自动摘要。',
@@ -670,11 +670,11 @@ score = (
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'src/crewai/tools/agent_tools/ · crew.py',
+      sourceFiles: 'lib/crewai/src/crewai/tools/agent_tools/ · lib/crewai/src/crewai/crew.py',
       coreSymbols: 'DelegateWorkTool · AskQuestionTool · allow_delegation=True',
       mechanism:
         '当 Agent 配置 allow_delegation=True 时，Crew 在组装阶段自动向该 Agent 的工具列表中注入 DelegateWorkTool（委派完整子任务给指定同事）和 AskQuestionTool（向指定同事提问获取信息），并把所有队友的 Role 与 Goal 拼入工具描述中供模型动态协作。',
-      codeExcerpt: `# src/crewai/crew.py 动态注入委派工具
+      codeExcerpt: `# lib/crewai/src/crewai/crew.py 动态注入委派工具
 if agent.allow_delegation:
     coworkers = [a for a in self.agents if a != agent]
     tools.extend([DelegateWorkTool(agents=coworkers), AskQuestionTool(agents=coworkers)])`,
@@ -682,7 +682,7 @@ if agent.allow_delegation:
     {
       subsystem: 'tools',
       subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'src/crewai/tools/base_tool.py · utilities/events/',
+      sourceFiles: 'lib/crewai/src/crewai/tools/base_tool.py · events/',
       coreSymbols: 'BaseTool (_run / args_schema) · crewai_event_bus · MCPServerAdapter',
       mechanism:
         '所有自定义工具继承 BaseTool 并以 Pydantic BaseModel 定义 args_schema，执行期由内部 CrewEventsBus（支持 OpenTelemetry Span 追踪）派发工具启停事件，并可通过 MCPServerAdapter 把外部 MCP 服务器工具一键转为 BaseTool 实例供 Agent 调用。',
@@ -751,7 +751,7 @@ async def save_state(self) -> Mapping[str, Any]:
     {
       subsystem: 'multiagent',
       subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'autogen_agentchat/teams/_group_chat/ · autogen_core/grpc/',
+      sourceFiles: 'autogen_agentchat/teams/_group_chat/ · autogen_ext/runtimes/grpc/',
       coreSymbols: 'RoutedAgent · SelectorGroupChat · MagenticOneGroupChat · gRPC WorkerRuntime',
       mechanism:
         'Core 层通过 gRPC GrpcWorkerAgentRuntimeHost 支持 Python 与 .NET (C#) Agent 跨进程跨语言订阅同一主题总线协作；AgentChat 层的 SelectorGroupChatManager 在每轮结束后收集近期对话渲染候选发言者提示词，请求选人模型决策下一位参与者，而 MagenticOne 通过 TaskLedger + ProgressLedger 双账本检测停滞并动态重规划任务流。',
