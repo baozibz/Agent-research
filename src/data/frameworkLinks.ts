@@ -5,6 +5,7 @@ export interface FrameworkLinkInfo {
   docsUrl: string;
   docsLabel: string;
   sourceRepoUrl: string;
+  sourceBranch?: string;
 }
 
 export interface SourceFileLink {
@@ -18,76 +19,77 @@ export interface SupplementLink {
 }
 
 export const FRAMEWORK_LINKS: Record<string, FrameworkLinkInfo> = {
-  opencode: {
-    repoUrl: 'https://github.com/anomalyco/opencode',
-    docsUrl: 'https://opencode.ai/docs',
-    docsLabel: 'OpenCode 官方文档',
-    sourceRepoUrl: 'https://github.com/anomalyco/opencode',
+  mem0: {
+    repoUrl: 'https://github.com/mem0ai/mem0',
+    docsUrl: 'https://docs.mem0.ai/',
+    docsLabel: 'Mem0 官方文档',
+    sourceRepoUrl: 'https://github.com/mem0ai/mem0',
   },
-  dsh: {
-    repoUrl: 'https://github.com/deepseek-ai/deepseek-harness',
-    docsUrl: 'https://deepseek-harness.github.io/deepseek-harness/',
-    docsLabel: 'DeepSeek Harness 文档',
-    sourceRepoUrl: 'https://github.com/deepseek-ai/deepseek-harness',
+  hindsight: {
+    repoUrl: 'https://github.com/vectorize-io/hindsight',
+    docsUrl: 'https://hindsight.vectorize.io/',
+    docsLabel: 'Hindsight 官方文档',
+    sourceRepoUrl: 'https://github.com/vectorize-io/hindsight',
   },
-  pi: {
-    repoUrl: 'https://github.com/badlogic/pi-mono',
-    secondaryRepoUrl: 'https://github.com/earendil-works/pi',
-    secondaryRepoLabel: 'earendil-works/pi',
-    docsUrl: 'https://github.com/badlogic/pi-mono/blob/HEAD/packages/coding-agent/README.md',
-    docsLabel: 'Pi Coding Agent 文档',
-    sourceRepoUrl: 'https://github.com/badlogic/pi-mono',
+  openviking: {
+    repoUrl: 'https://github.com/volcengine/OpenViking',
+    docsUrl: 'https://www.openviking.ai/',
+    docsLabel: 'OpenViking 官方站',
+    sourceRepoUrl: 'https://github.com/volcengine/OpenViking',
   },
-  openhands: {
-    repoUrl: 'https://github.com/All-Hands-AI/OpenHands',
-    secondaryRepoUrl: 'https://github.com/OpenHands/software-agent-sdk',
-    secondaryRepoLabel: 'OpenHands/software-agent-sdk',
-    docsUrl: 'https://docs.all-hands.dev/',
-    docsLabel: 'OpenHands 官方文档',
-    sourceRepoUrl: 'https://github.com/OpenHands/software-agent-sdk',
+  lightrag: {
+    repoUrl: 'https://github.com/HKUDS/LightRAG',
+    docsUrl: 'https://github.com/HKUDS/LightRAG/blob/HEAD/README.md',
+    docsLabel: 'LightRAG 文档',
+    sourceRepoUrl: 'https://github.com/HKUDS/LightRAG',
   },
-  goose: {
-    repoUrl: 'https://github.com/aaif-goose/goose',
-    docsUrl: 'https://block.github.io/goose/',
-    docsLabel: 'Goose 官方文档',
-    sourceRepoUrl: 'https://github.com/aaif-goose/goose',
+  cognee: {
+    repoUrl: 'https://github.com/topoteretes/cognee',
+    docsUrl: 'https://docs.cognee.ai/',
+    docsLabel: 'Cognee 官方文档',
+    sourceRepoUrl: 'https://github.com/topoteretes/cognee',
   },
-  langgraph: {
-    repoUrl: 'https://github.com/langchain-ai/langgraph',
-    docsUrl: 'https://langchain-ai.github.io/langgraph/',
-    docsLabel: 'LangGraph 官方文档',
-    sourceRepoUrl: 'https://github.com/langchain-ai/langgraph',
+  graphiti: {
+    repoUrl: 'https://github.com/getzep/graphiti',
+    docsUrl: 'https://help.getzep.com/graphiti/getting-started/welcome',
+    docsLabel: 'Graphiti 官方文档',
+    sourceRepoUrl: 'https://github.com/getzep/graphiti',
   },
-  crewai: {
-    repoUrl: 'https://github.com/crewAIInc/crewAI',
-    docsUrl: 'https://docs.crewai.com/',
-    docsLabel: 'CrewAI 官方文档',
-    sourceRepoUrl: 'https://github.com/crewAIInc/crewAI',
+  letta: {
+    repoUrl: 'https://github.com/letta-ai/letta-code',
+    secondaryRepoUrl: 'https://github.com/letta-ai/letta/tree/archive',
+    secondaryRepoLabel: 'letta-ai/letta (V1 Archive)',
+    docsUrl: 'https://docs.letta.com/',
+    docsLabel: 'Letta 官方文档',
+    sourceRepoUrl: 'https://github.com/letta-ai/letta-code',
   },
-  autogen: {
-    repoUrl: 'https://github.com/microsoft/autogen',
-    docsUrl: 'https://microsoft.github.io/autogen/',
-    docsLabel: 'AutoGen 官方文档',
-    sourceRepoUrl: 'https://github.com/microsoft/autogen',
+  memos: {
+    repoUrl: 'https://github.com/MemTensor/MemOS',
+    docsUrl: 'https://memos-docs.openmem.net/',
+    docsLabel: 'MemOS 官方文档',
+    sourceRepoUrl: 'https://github.com/MemTensor/MemOS',
   },
 };
 
 export const SUPPLEMENT_LINKS: Record<string, SupplementLink[]> = {
-  OpenClaw: [
-    { label: 'GitHub', url: 'https://github.com/openclaw/openclaw' },
-    { label: '官网', url: 'https://openclaw.ai/' },
+  LangMem: [
+    { label: 'GitHub', url: 'https://github.com/langchain-ai/langmem' },
+    { label: '文档', url: 'https://langchain-ai.github.io/langmem/' },
   ],
-  'Cline / Roo Code': [
-    { label: 'Cline', url: 'https://github.com/cline/cline' },
-    { label: 'Roo Code', url: 'https://github.com/RooCodeInc/Roo-Code' },
+  Supermemory: [
+    { label: 'GitHub', url: 'https://github.com/supermemoryai/supermemory' },
+    { label: '官网', url: 'https://supermemory.ai/' },
   ],
-  'OpenAI Agents SDK / Claude Agent SDK': [
-    { label: 'OpenAI Agents', url: 'https://github.com/openai/openai-agents-python' },
-    { label: 'Claude Agent SDK', url: 'https://github.com/anthropics/claude-agent-sdk-python' },
+  MemU: [
+    { label: 'GitHub', url: 'https://github.com/NevaMind-AI/memU' },
   ],
-  'Mastra / PydanticAI': [
-    { label: 'Mastra', url: 'https://github.com/mastra-ai/mastra' },
-    { label: 'PydanticAI', url: 'https://github.com/pydantic/pydantic-ai' },
+  Khoj: [
+    { label: 'GitHub', url: 'https://github.com/khoj-ai/khoj' },
+    { label: '文档', url: 'https://docs.khoj.dev/' },
+  ],
+  'PostgreSQL (pgvector + Apache AGE)': [
+    { label: 'pgvector', url: 'https://github.com/pgvector/pgvector' },
+    { label: 'Apache AGE', url: 'https://github.com/apache/age' },
   ],
 };
 
@@ -95,13 +97,13 @@ function stripParentheticalNote(token: string): string {
   return token.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
 }
 
-function buildGithubPathUrl(repoUrl: string, repoPath: string): string {
+function buildGithubPathUrl(repoUrl: string, repoPath: string, branch = 'HEAD'): string {
   const cleaned = repoPath.replace(/^\/+/, '');
   if (!cleaned) return repoUrl;
   const isDirectory = cleaned.endsWith('/') || !cleaned.split('/').pop()?.includes('.');
   const normalized = cleaned.replace(/\/+$/, '');
   const kind = isDirectory ? 'tree' : 'blob';
-  return `${repoUrl}/${kind}/HEAD/${normalized}`;
+  return `${repoUrl}/${kind}/${branch}/${normalized}`;
 }
 
 export function resolveSourceFileUrl(frameworkId: string, rawToken: string): string {
@@ -111,104 +113,11 @@ export function resolveSourceFileUrl(frameworkId: string, rawToken: string): str
 
   if (token.startsWith('https://')) return token;
 
-  if (token.startsWith('OpenClaw')) {
-    return 'https://github.com/openclaw/openclaw';
+  if (frameworkId === 'letta' && token.startsWith('letta/')) {
+    return buildGithubPathUrl('https://github.com/letta-ai/letta', token, 'archive');
   }
 
-  switch (frameworkId) {
-    case 'opencode': {
-      const fullPath = token.startsWith('packages/')
-        ? token
-        : `packages/core/src/${token}`;
-      return buildGithubPathUrl(baseRepo, fullPath);
-    }
-    case 'dsh': {
-      if (token.startsWith('packages/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.startsWith('dsh-subagent-')) {
-        const subDir = token.replace(/^dsh-/, '');
-        return buildGithubPathUrl(baseRepo, `packages/subagent/${subDir}/`);
-      }
-      if (token.startsWith('dsh-')) {
-        return buildGithubPathUrl(baseRepo, 'packages/');
-      }
-      return buildGithubPathUrl(baseRepo, token);
-    }
-    case 'pi': {
-      if (token.startsWith('packages/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      const fullPath = `packages/coding-agent/src/core/${token}`;
-      return buildGithubPathUrl(baseRepo, fullPath);
-    }
-    case 'openhands': {
-      if (token.startsWith('openhands-sdk/') || token.startsWith('openhands-workspace/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.startsWith('openhands/sdk/')) {
-        return buildGithubPathUrl(baseRepo, `openhands-sdk/${token}`);
-      }
-      return buildGithubPathUrl(baseRepo, token);
-    }
-    case 'goose': {
-      if (token.startsWith('crates/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.endsWith('recipe.rs')) {
-        return buildGithubPathUrl(baseRepo, `crates/goose/src/recipe/${token}`);
-      }
-      return buildGithubPathUrl(baseRepo, `crates/goose/src/${token}`);
-    }
-    case 'langgraph': {
-      if (token.startsWith('libs/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.startsWith('store/')) {
-        return buildGithubPathUrl(baseRepo, `libs/checkpoint/langgraph/${token}`);
-      }
-      if (token === 'main.py') {
-        return buildGithubPathUrl(baseRepo, 'libs/langgraph/langgraph/pregel/main.py');
-      }
-      if (token === 'types.py') {
-        return buildGithubPathUrl(baseRepo, 'libs/langgraph/langgraph/types.py');
-      }
-      if (token.startsWith('pregel/')) {
-        return buildGithubPathUrl(baseRepo, `libs/langgraph/langgraph/${token}`);
-      }
-      return buildGithubPathUrl(baseRepo, `libs/langgraph/langgraph/${token}`);
-    }
-    case 'crewai': {
-      if (token.startsWith('crewai-tools/')) {
-        const sub = token.slice('crewai-tools/'.length);
-        return buildGithubPathUrl('https://github.com/crewAIInc/crewAI-tools', sub);
-      }
-      if (token.startsWith('lib/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.startsWith('src/')) {
-        return buildGithubPathUrl(baseRepo, `lib/crewai/${token}`);
-      }
-      return buildGithubPathUrl(baseRepo, `lib/crewai/src/crewai/${token}`);
-    }
-    case 'autogen': {
-      if (token.startsWith('python/')) {
-        return buildGithubPathUrl(baseRepo, token);
-      }
-      if (token.startsWith('autogen_core/')) {
-        return buildGithubPathUrl(baseRepo, `python/packages/autogen-core/src/${token}`);
-      }
-      if (token.startsWith('autogen_agentchat/')) {
-        return buildGithubPathUrl(baseRepo, `python/packages/autogen-agentchat/src/${token}`);
-      }
-      if (token.startsWith('autogen_ext/')) {
-        return buildGithubPathUrl(baseRepo, `python/packages/autogen-ext/src/${token}`);
-      }
-      return buildGithubPathUrl(baseRepo, token);
-    }
-    default:
-      return linkInfo?.repoUrl ?? 'https://github.com';
-  }
+  return buildGithubPathUrl(baseRepo, token, 'HEAD');
 }
 
 export function parseSourceFileLinks(

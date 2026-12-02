@@ -1,20 +1,34 @@
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
-import type { TaskId, TaskProfile } from '../data/frameworks';
-import type { FrameworkCompatibilityResult, SortField } from '../utils/reportLogic';
+import type { TaskProfile } from '../data/frameworks';
+import type { AgentTaskProfile } from '../data/agent/agentFrameworks';
+import type { SandboxTaskProfile } from '../data/sandbox/sandboxFrameworks';
+import type {
+  AgentCompatibilityResult,
+  FrameworkCompatibilityResult,
+  ReportTrack,
+  SandboxCompatibilityResult,
+  SortField,
+} from '../utils/reportLogic';
 
 interface TaskCompatibilityDashboardProps {
-  tasks: TaskProfile[];
-  selectedTaskIds: TaskId[];
-  onToggleTask: (taskId: TaskId) => void;
-  onSetTasks: (taskIds: TaskId[]) => void;
+  track: ReportTrack;
+  tasks: (TaskProfile | AgentTaskProfile | SandboxTaskProfile)[];
+  selectedTaskIds: string[];
+  onToggleTask: (taskId: string) => void;
+  onSetTasks: (taskIds: string[]) => void;
   onClearTasks: () => void;
-  results: FrameworkCompatibilityResult[];
+  results: (
+    | FrameworkCompatibilityResult
+    | AgentCompatibilityResult
+    | SandboxCompatibilityResult
+  )[];
   sortBy: SortField;
   onSortByTaskFit: () => void;
   onInspectFramework: (frameworkId: string) => void;
 }
 
 export function TaskCompatibilityDashboard({
+  track,
   tasks,
   selectedTaskIds,
   onToggleTask,
@@ -25,20 +39,32 @@ export function TaskCompatibilityDashboard({
   onSortByTaskFit,
   onInspectFramework,
 }: TaskCompatibilityDashboardProps) {
+  const isMemory = track === 'memory';
+  const isAgent = track === 'agent';
   const bestCount = results.filter((item) => item.tier === 'best').length;
 
   return (
     <aside
-      aria-label="基于特定任务的框架兼容性仪表盘"
+      aria-label={
+        isMemory
+          ? '基于业务负载的记忆系统匹配仪表盘'
+          : isAgent
+            ? '基于工程需求的 Agent 框架匹配仪表盘'
+            : '基于安全与基础设施约束的沙箱匹配仪表盘'
+      }
       className="rounded-lg border border-[#E5DFD3] bg-[#FFFFFF] p-4 lg:sticky lg:top-20"
     >
       <div className="flex items-start justify-between gap-2 border-b border-[#E5DFD3] pb-3">
         <div>
           <h3 className="font-editorial text-lg font-semibold text-[#1C1917]">
-            任务兼容性仪表盘
+            负载兼容性仪表盘
           </h3>
           <p className="mt-0.5 text-[11.5px] leading-snug text-[#57534E]">
-            勾选目标任务，实时计算适配度并动态高亮左侧矩阵。
+            {isMemory
+              ? '勾选记忆负载与约束条件，实时计算匹配度并高亮左侧对比表。'
+              : isAgent
+                ? '勾选研发需求与安全约束，实时计算匹配度并高亮左侧框架表。'
+                : '勾选沙箱安全边界与环境约束，实时计算契合度并高亮左侧矩阵。'}
           </p>
         </div>
         {selectedTaskIds.length > 0 && (
@@ -55,7 +81,7 @@ export function TaskCompatibilityDashboard({
 
       <fieldset className="mt-3">
         <legend className="text-xs font-semibold text-[#1C1917]">
-          目标工程任务筛选（可多选）
+          目标工作负载与技术约束（可多选）
         </legend>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {tasks.map((task) => {
@@ -94,23 +120,61 @@ export function TaskCompatibilityDashboard({
         {selectedTaskIds.length === 0 ? (
           <div className="py-2">
             <p className="text-xs leading-relaxed text-[#57534E]">
-              当前未勾选任何任务。请勾选上方复选框，或直接选用常见组合：
+              当前未勾选任何负载条件。请勾选上方复选框，或直接选用常见工程组合：
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onSetTasks(['coding', 'automated-testing'])}
-                className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
-              >
-                开发代码 + 自动化测试
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetTasks(['info-gathering'])}
-                className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
-              >
-                信息搜集与调研
-              </button>
+              {isMemory ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['chat-personalization', 'pg-single-stack'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    对话画像 + 单栈 PG
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['temporal-facts', 'multihop-graph'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    双时态 + 多跳图谱
+                  </button>
+                </>
+              ) : isAgent ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['sandbox-isolation', 'cli-coding'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    强沙箱 + 日常编程
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['scheduled-automation', 'multi-agent-team'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    定时批跑 + 多智能体
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['untrusted-code', 'sub150ms-coldstart'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    强隔离 + &lt;150ms 快启
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetTasks(['egress-credential-vault', 'k8s-multitenant'])}
+                    className="rounded border border-[#D6CEBE] bg-[#FBF9F5] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1917] hover:bg-[#F3EFE7] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    凭据防漏 + K8s 多租户
+                  </button>
+                </>
+              )}
             </div>
           </div>
         ) : (
@@ -119,7 +183,7 @@ export function TaskCompatibilityDashboard({
               <div className="text-xs font-semibold text-[#1C1917]">
                 兼容性评估排行
                 <span className="ml-1.5 font-mono-tabular font-normal text-[#57534E]">
-                  · {bestCount} 款最适合
+                  · {bestCount} 款高度契合
                 </span>
               </div>
               {sortBy !== 'taskFit' && (
@@ -186,7 +250,7 @@ export function TaskCompatibilityDashboard({
                       aria-valuenow={item.score}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-label={`${item.framework.shortName} 任务契合度 ${item.score}%`}
+                      aria-label={`${item.framework.shortName} 负载契合度 ${item.score}%`}
                     >
                       <div
                         className={`h-full rounded-full ${barColor}`}

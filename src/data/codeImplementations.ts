@@ -1,10 +1,10 @@
 export type SubsystemImplementationKey =
-  | 'sandbox'
-  | 'permissions'
-  | 'scheduling'
-  | 'memory'
-  | 'multiagent'
-  | 'tools';
+  | 'extraction'
+  | 'storage_engine'
+  | 'retrieval'
+  | 'temporal_conflict'
+  | 'consolidation'
+  | 'sdk_api';
 
 export interface CodeImplementationDetail {
   subsystem: SubsystemImplementationKey;
@@ -20,757 +20,639 @@ export const SUBSYSTEM_IMPLEMENTATION_TABS: {
   label: string;
   shortDesc: string;
 }[] = [
-  {
-    key: 'sandbox',
-    label: '沙箱隔离实现',
-    shortDesc: '内核调用 / 容器通信 / 降级阻断路径',
-  },
-  {
-    key: 'permissions',
-    label: '权限与熔断实现',
-    shortDesc: '规则匹配 / 中断异常 / 循环检测逻辑',
-  },
-  {
-    key: 'scheduling',
-    label: '调度与并发实现',
-    shortDesc: '主循环 / 队列中断 / 超步 / 定时折叠',
-  },
-  {
-    key: 'memory',
-    label: '记忆与压缩实现',
-    shortDesc: 'Shadow-Git / DAG 树 / Condenser / Checkpointer',
-  },
-  {
-    key: 'multiagent',
-    label: '多智能体协作实现',
-    shortDesc: '子会话 / 准入池 / 移交原语 / 群聊选人',
-  },
-  {
-    key: 'tools',
-    label: '工具链与总线实现',
-    shortDesc: '工具定义 / 事件总线 / MCP 适配层',
-  },
+  { key: 'extraction', label: '写入抽取管线', shortDesc: 'Fact / Entity / Episode 提取与去重' },
+  { key: 'storage_engine', label: '存储引擎 (PG/Neo4j)', shortDesc: 'PGVector / CTE / AGE / Neo4j / FS 适配器' },
+  { key: 'retrieval', label: '检索与重排融合', shortDesc: 'Semantic + BM25 + Graph BFS + RRF' },
+  { key: 'temporal_conflict', label: '冲突与时序演进', shortDesc: 'ADD/UPDATE/DELETE · Bi-Temporal · Git' },
+  { key: 'consolidation', label: '异步巩固与衰减', shortDesc: 'Mental Model · Memify · L0/L1 · KV' },
+  { key: 'sdk_api', label: '隔离与服务接口', shortDesc: 'Scope 权限 · MCP / FastAPI / SDK' },
 ];
 
 export const CODE_IMPLEMENTATIONS: Record<string, CodeImplementationDetail[]> = {
-  opencode: [
+  mem0: [
     {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'packages/core/src/tool/plugin/shell.ts · packages/core/src/shell/parse.ts · packages/core/src/permission/policy.ts',
-      coreSymbols: 'BashTool.execute · external_directory · tree-sitter bash AST',
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'mem0/memory/main.py · mem0/configs/prompts.py',
+      coreSymbols: 'Memory.add · _add_to_vector_store · FACT_RETRIEVAL_PROMPT',
       mechanism:
-        'OpenCode 核心不内置 OS 内核或 Docker 容器沙箱，而是在 shell/parse.ts 与 tool/plugin/shell.ts 中解析 Bash 命令行 AST，提取子命令与路径参数；在读取或写入文件前由路径规范化校验器比对当前工作区根路径，若路径越界则触发 external_directory 权限规则交由 Permission 策略模块拦截（ask/deny）。生产容器隔离需在外部以 Docker / Bubblewrap 只读挂载启动进程。',
-      codeExcerpt: `// packages/core/src/tool/plugin/shell.ts & shell/parse.ts 概念实现流程
-const tree = await parser.parse(args.command);
-const patterns = extractCommandPrefixesAndPaths(tree);
-for (const targetPath of patterns.paths) {
-  if (!isWithinWorkspace(targetPath, Instance.directory)) {
-    await ctx.ask({ permission: "external_directory", patterns: [targetPath] });
-  }
-}
-const proc = Bun.spawn(["bash", "-c", args.command], { cwd: args.workdir });`,
+        'Memory.add() 在 infer=True 时将消息序列化送入 FACT_RETRIEVAL_PROMPT 提取独立事实数组，随后并行生成 Embedding，再调用 _upsert_entity() 将实体同步索引至 entity_store 向量集合。',
+      codeExcerpt: `# mem0/memory/main.py
+def _add_to_vector_store(self, messages, metadata, filters, infer, prompt=None):
+    parsed = parse_messages(messages)
+    facts = self._extract_facts(parsed, custom_prompt=prompt) if infer else [parsed]
+    new_embeddings = {f: self.embedding_model.embed(f, "add") for f in facts}
+    for fact in facts:
+        existing = self.vector_store.search(query=fact, vectors=new_embeddings[fact], limit=5, filters=filters)
+        # 送入第二轮 LLM 判定 ADD / UPDATE / DELETE / NOOP`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'packages/core/src/permission.ts · permission/policy.ts · session/runner/step.ts',
-      coreSymbols: 'PermissionNext.evaluate · Wildcard.match · doom_loop 检测器',
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'mem0/vector_stores/pgvector.py · mem0/vector_stores/qdrant.py · mem0/memory/storage.py',
+      coreSymbols: 'PGVector · Qdrant · SQLiteManager',
       mechanism:
-        'Permission 评估器按规则数组顺序通过通配符比对工具名与参数模式（如 bash 命令前缀 git status -> allow、rm -rf * -> deny），支持会话级临时放行缓存（always）；同时在 session/runner/step.ts 的主推理循环中持续比对连续工具调用签名，若同一工具携带完全一致的参数连续出现 3 次，自动触发 doom_loop 规则（默认 ask）挂起循环。',
-      codeExcerpt: `// packages/core/src/permission/policy.ts & session/runner/step.ts
-export function evaluate(permission: string, pattern: string, ruleset: Rule[]) {
-  const matched = ruleset.findLast(
-    (r) => Wildcard.match(permission, r.permission) && Wildcard.match(pattern, r.pattern)
-  );
-  return matched?.action ?? "ask";
-}
-// step.ts: 连续 3 次相同 tool + input 触发 doom_loop 熔断
-if (lastThreeCalls.every((c) => c.tool === cur.tool && deepEqual(c.input, cur.input))) {
-  await PermissionNext.ask({ permission: "doom_loop", patterns: [cur.tool] });
-}`,
-    },
-    {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'packages/core/src/session/prompt.ts · tool/plugin/subagent.ts · packages/server/src/api.ts',
-      coreSymbols: 'SessionPrompt.loop · TaskTool · Hono OpenAPI 3.1 SSE',
-      mechanism:
-        'SessionPrompt.loop 驱动基于 Bun + AI SDK 的流式工具循环，每次工具结果回填 Part 列表后由 Bus.publish 推送 SSE 事件；subagent 工具负责派生子 Session（共享或降权权限集），受 max_parallel_subagents 控制并发度；packages/server/src/api.ts 基于 Hono 与 OpenAPI 暴露完整的 REST 与 /event SSE 实时流接口。',
-      codeExcerpt: `// packages/server/src/api.ts & tool/plugin/subagent.ts
-app.get("/event", (c) => streamSSE(c, async (stream) => {
-  const unsub = Bus.subscribeAll((evt) => stream.writeSSE({ data: JSON.stringify(evt) }));
-  c.req.raw.signal.addEventListener("abort", unsub);
-}));
-// 派生隔离的子会话并等待完成载荷
-const child = await Session.create({ parentID: ctx.sessionID, agent: args.subagent_type });
-await SessionPrompt.prompt({ sessionID: child.id, parts: [{ type: "text", text: args.prompt }] });`,
-    },
-    {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'packages/core/src/snapshot.ts · session/compaction.ts',
-      coreSymbols: 'Snapshot.track / patch / revert · SessionCompaction.process',
-      mechanism:
-        'Snapshot 引擎在用户数据目录（~/.local/share/opencode/snapshot/<projectId>）维护独立的 Shadow-Git 裸仓库，通过注入环境变量 GIT_DIR 与 GIT_WORK_TREE 执行 git add 与 git write-tree 生成不可变树哈希（完全不污染用户项目的真实 .git 提交记录）；/undo 时调用 Snapshot.revert 恢复磁盘文件并回退 Session Message/Part 游标。Compaction 模块在 Token 逼近模型窗口时触发独立摘要步。',
-      codeExcerpt: `// packages/core/src/snapshot.ts 核心原理
-async function gitArgs(worktree: string) {
-  const gitDir = path.join(Global.Path.data, "snapshot", Instance.project.id);
-  return ["--git-dir", gitDir, "--work-tree", worktree];
-}
-export async function track() {
-  await $\`git \${await gitArgs(worktree)} add .\`.quiet();
-  return (await $\`git \${await gitArgs(worktree)} write-tree\`.text()).trim();
-}
-export async function revert(patches: Snapshot.Patch[]) {
-  await $\`git \${await gitArgs(worktree)} read-tree \${patch.hash} && git checkout-index -a -f\`;
-}`,
-    },
-    {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'packages/core/src/agent.ts · tool/plugin/subagent.ts',
-      coreSymbols: 'Agent.Info · mode: "primary" | "subagent" · .opencode/agents/*.md',
-      mechanism:
-        'agent.ts 启动时扫描全局配置、项目 opencode.json 及 .opencode/agents/*.md（解析 YAML Frontmatter 获取 description、model、temperature 与 permission 覆盖项）。Primary 代理（build/plan）通过 @mention 或子代理工具唤醒 mode="subagent" 代理，运行时把子代理的私有权限规则叠合并至基础规则集末尾。',
-      codeExcerpt: `// packages/core/src/agent.ts 权限叠加合并
-const effectiveRules = PermissionNext.merge(
-  globalPermission,
-  agentConfig.permission // 子代理通常将 edit / bash 设为 deny
+        '通过 VectorStoreFactory 解耦 25+ 向量后端：PGVector 适配器原生建表并支持 HNSW、IVFFlat 与 pgvectorscale DiskANN 索引；同时使用 SQLiteManager 在本地记录每次记忆变更的前值与后值审计日志。',
+      codeExcerpt: `# mem0/vector_stores/pgvector.py
+CREATE TABLE IF NOT EXISTS {collection_name} (
+    id UUID PRIMARY KEY,
+    vector vector({embedding_model_dims}),
+    payload JSONB
 );
-const subagentModel = agentConfig.model ?? parentSession.model;`,
+-- 依据配置自动创建 HNSW 或 DiskANN 索引
+CREATE INDEX IF NOT EXISTS {idx} ON {collection_name}
+USING hnsw (vector vector_cosine_ops);`,
     },
     {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'packages/core/src/bus.ts · tool.ts · packages/schema/src/lsp-event.ts',
-      coreSymbols: 'Bus.define / Bus.publish · Tool.define · LSPClient diagnostics',
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'mem0/memory/main.py · mem0/configs/rerankers/',
+      coreSymbols: 'Memory.search · _search_vector_store · RerankerConfig',
       mechanism:
-        '所有状态变更（file.edited、message.part.updated、permission.asked）通过 Zod 校验的 Bus.define 强类型事件总线广播；Tool.define 用 Zod 描述入参并统一注入 AbortSignal 与 ask() 审批句柄；lsp/index.ts 自动拉起对应语言的 Language Server，向模型提供代码定义跳转、引用查找与实时编译错误诊断。',
-      codeExcerpt: `// packages/opencode/src/bus/index.ts & tool/registry.ts
-export const Event = {
-  Updated: Bus.define("message.part.updated", z.object({ part: PartSchema })),
-};
-export const EditTool = Tool.define("edit", {
-  parameters: z.object({ filePath: z.string(), oldString: z.string(), newString: z.string() }),
-  async execute(args, ctx) { /* 执行精确替换并触发 LSP diagnostics */ }
-});`,
-    },
-  ],
-  dsh: [
-    {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'packages/sandbox/sandbox/ · packages/sandbox/sandbox-local/',
-      coreSymbols: 'ctx.sandbox.confine · bwrap / Landlock / sandbox-exec · SANDBOX_UNAVAILABLE',
-      mechanism:
-        'dsh 在 Cordis 容器中定义了抽象服务契约 ctx.sandbox.confine(argv, policy)。本地实现包 @deepseek-ai/dsh-sandbox-local 按操作系统分发：Linux 优先组合 Bubblewrap（bwrap）命名空间挂载与 Landlock 内核文件权限规则，macOS 拼装 Seatbelt（sandbox-exec -p）策略描述文件，Windows 调用 dsh-sandbox-windows-acl 受限令牌。若策略要求隔离而宿主机缺少对应后端，严格 Fail-Closed 抛出 SANDBOX_UNAVAILABLE 错误拒绝裸跑。',
-      codeExcerpt: `// packages/sandbox/sandbox-local/ 抽象实现逻辑
-async confine(argv: string[], policy: SandboxPolicy) {
-  if (policy.mode === "danger-full-access") return { executable: argv[0], args: argv.slice(1) };
-  if (process.platform === "linux") {
-    if (!hasBwrapOrLandlock()) throw new Error("SANDBOX_UNAVAILABLE");
-    return wrapWithBwrapLandlock(argv, policy.writableRoots);
-  }
-  if (process.platform === "darwin") return wrapWithSeatbeltProfile(argv, policy);
-  throw new Error("SANDBOX_UNAVAILABLE");
-}`,
+        'search() 先校验查询参数与作用域过滤键，执行 vector_store.search() 获取候选记忆，自动过滤 _payload_is_expired() 过期项，并可挂载 Cohere / SentenceTransformer / LLM Reranker 二次精排。',
+      codeExcerpt: `# mem0/memory/main.py
+def search(self, query, user_id=None, agent_id=None, run_id=None, limit=100, threshold=None, rerank=True):
+    filters = _build_filters_and_metadata(user_id=user_id, agent_id=agent_id, run_id=run_id)[1]
+    memories = self._search_vector_store(query, filters, limit, threshold=threshold)
+    if rerank and self.reranker:
+        memories = self.reranker.rerank(query, memories, top_k=limit)
+    return {"results": memories}`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'packages/core/ · packages/interaction/permission-presets/',
-      coreSymbols: 'Cordis Middleware Pipeline · Empty-Chair Auto-Deny',
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'mem0/memory/main.py · mem0/memory/storage.py',
+      coreSymbols: 'temp_uuid_mapping · SQLiteManager.add_history · _payload_is_expired',
       mechanism:
-        '所有工具执行均经过 Cordis 注册的前置策略拦截管道，评估返回 allow / ask / deny。核心采用“Empty-Chair（空椅子）”安全原则：当规则命中 ask 时尝试调用注入的审批 UI 服务；如果处于无人头守护或子代理场景（未注册审批交互服务），管道直接判定为 deny，并把具体策略拒绝文本写入 tool_result 返回给 LLM 引导其更换方案。',
-      codeExcerpt: `// Empty-Chair 权限拦截管道原理
-const decision = await ctx.permissions.evaluate(toolCall);
-if (decision === "ask") {
-  if (!ctx.approvalUi) {
-    return { isError: true, content: "DENIED: 当前无交互审批界面，请改用只读命令。" };
-  }
-  const approved = await ctx.approvalUi.confirm(toolCall);
-  if (!approved) return { isError: true, content: "DENIED: 用户拒绝该操作。" };
-}`,
+        '采用“整数临时 ID 映射”防止 LLM 改写 UUID 幻觉：将候选旧记忆编号为 0..N 送入更新 Prompt，依据输出执行 ADD/UPDATE/DELETE/NOOP 覆盖旧记录，并在 SQLite 保留历史快照。',
+      codeExcerpt: `# mem0/memory/main.py (整数映射防 UUID 幻觉)
+temp_uuid_mapping = {str(idx): item["id"] for idx, item in enumerate(retrieved_old_memory)}
+# LLM 返回 {"id": "0", "text": "...", "event": "UPDATE"}
+real_id = temp_uuid_mapping[resp["id"]]
+self._update_memory(memory_id=real_id, data=resp["text"], existing_embeddings=new_embeddings)`,
     },
     {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'packages/schedule/ · packages/jobs/tool-jobs/',
-      coreSymbols: '@deepseek-ai/dsh-schedule · Event Projection Fold · dsh-tool-jobs',
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'mem0/memory/main.py',
+      coreSymbols: '_normalize_expiration_date · _payload_is_expired · _upsert_entity',
       mechanism:
-        '区别于外挂系统 Crontab，dsh-schedule 将定时指令（after / at / every）作为一等公民事件写入会话不可变日志，启动或恢复会话时通过投影折叠函数（Event Fold）重建当前活跃定时器与触发时间戳，到期后直接向目标会话循环注入唤醒指令或派生新会话执行。',
-      codeExcerpt: `// packages/schedule/ 事件投影重建调度表
-function foldScheduleState(events: SessionEvent[]) {
-  const jobs = new Map<string, ScheduledJob>();
-  for (const ev of events) {
-    if (ev.type === "schedule.registered") jobs.set(ev.jobId, ev.payload);
-    if (ev.type === "schedule.cancelled" || ev.type === "schedule.fired") jobs.delete(ev.jobId);
-  }
-  return jobs;
-}`,
+        '不设后台定期聚类的反刍循环，生命周期治理主要依赖写入期即时合并（UPDATE）与每条 Payload 上的 expiration_date UTC 时间戳过期裁剪。',
+      codeExcerpt: `# mem0/memory/main.py
+def _payload_is_expired(payload: Optional[Dict[str, Any]]) -> bool:
+    exp = (payload or {}).get("expiration_date")
+    if not exp:
+        return False
+    exp_dt = datetime.fromisoformat(exp.replace("Z", "+00:00"))
+    return exp_dt <= datetime.now(timezone.utc)`,
     },
     {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'packages/session/ · packages/session-query/session-query-sqlite/ · packages/compaction/',
-      coreSymbols: 'Append-Only Trajectory · Static KV Partition · ctx.storageDomain.open',
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'mem0/memory/main.py · mem0/client/main.py',
+      coreSymbols: 'AsyncMemory · MemoryClient · _build_session_scope',
       mechanism:
-        '会话层将完整交互作为不可变 Event-Sourced Trajectory 落盘，并通过 dsh-session-query-sqlite 建立只读投影索引供回放与分叉；提示词组装器将 System Prompt 固定置于静态分区，而把日期、Git 状态等动态信息后置至用户消息区以保护 Provider 端 KV Cache。长期记忆与压缩插件通过 ctx.storageDomain.open 持久化记忆条目的同时，在 agent/pre-step 钩子中执行 Zod Schema 验证、TTL 清理与 Jaccard 相似合并。',
-      codeExcerpt: `// dsh-agent-memory agent/pre-step 钩子治理流水线
-ctx.on("agent/pre-step", async (stepCtx) => {
-  const domain = await ctx.storageDomain.open("agent-memory");
-  const validItems = (await domain.list())
-    .map((raw) => MemoryRecordSchema.parse(raw))
-    .filter((item) => !item.expiresAt || item.expiresAt > Date.now());
-  const recalled = traverseGraphWithDepth(validItems, stepCtx.query, { maxDepth: 2 });
-  stepCtx.injectDynamicContext(deduplicateByJaccard(recalled, 0.85));
-});`,
-    },
-    {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'packages/subagent/ · packages/subagent/subagent-dsh-sdk/ · packages/subagent/subagent-claude-code/',
-      coreSymbols: '@deepseek-ai/dsh-subagent · maxActiveSubagents · maxDepth',
-      mechanism:
-        'dsh-subagent 在 Cordis 中注册 subagent、send_message、interrupt_agent、list_agents 与 report 五个协作原语，并维护带 maxActiveSubagents 并发槽位与递归 maxDepth 计数器的准入池。具体运行时后端通过适配器可插拔：既可由 subagent-dsh-sdk 拉起隔离的 dsh 子进程，也可通过 subagent-claude-code / codex 将子任务路由给外部异构 Agent。',
-      codeExcerpt: `// packages/subagent/ 准入控制与递归深度校验
-async function spawnSubagent(input: SpawnParams, currentDepth: number) {
-  if (currentDepth >= config.maxDepth) throw new Error("MAX_SUBAGENT_DEPTH_EXCEEDED");
-  await admissionPool.acquire(config.maxActiveSubagents);
-  const handle = await backendProvider.spawn({ ...input, depth: currentDepth + 1 });
-  registry.set(handle.id, handle);
-  return { agentId: handle.id };
-}`,
-    },
-    {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'packages/core/ · packages/core/tools/',
-      coreSymbols: 'Cordis ctx.inject · Profile / Bundle 分层补丁',
-      mechanism:
-        '基于具备时空可组合性的 Cordis 微内核，每个工具、模型适配器、PTY 伪终端和 UI 均是独立插件，通过 ctx.inject([...deps], apply) 声明依赖并借助可逆副作用（ctx.effect）支持运行时热卸载；企业定制时通过 Profile / Bundle 补丁表声明覆盖目标插件配置或替换子模块，无需 Fork 主仓库代码。',
-      codeExcerpt: `// Cordis 依赖注入与插件生命周期封装
-export const name = "tool-ripgrep";
-export const inject = ["sandbox", "toolRegistry"];
-export function apply(ctx: Context) {
-  ctx.effect(() => {
-    const unregister = ctx.toolRegistry.register(ripgrepToolDef);
-    return () => unregister(); // 卸载插件时自动清理工具注册
-  });
-}`,
+        '严格要求每次操作至少携带 user_id / agent_id / run_id 之一，_reject_top_level_entity_params() 与 _is_sensitive_field() 防止元数据注入与敏感键污染，提供 Python/TS SDK 与 AsyncMemory。',
+      codeExcerpt: `# mem0/memory/main.py
+if not any(filters.get(k) for k in ("user_id", "agent_id", "run_id")):
+    raise ValueError("One of the filters: user_id, agent_id or run_id is required!")`,
     },
   ],
-  pi: [
+  hindsight: [
     {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'packages/coding-agent/src/core/tools/bash.ts · OpenClaw Sandbox Wrapper',
-      coreSymbols: 'child_process.spawn · OpenClaw sandbox.mode: "non-main"',
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/engine/retain/orchestrator.py · hindsight-api-slim/hindsight_api/engine/retain/fact_extraction.py',
+      coreSymbols: 'retain_batch · extract_facts · embedding_coalescer',
       mechanism:
-        'Pi 内核秉持零抽象摩擦哲学，packages/coding-agent/src/core/tools/bash.ts 直接通过 Node child_process.spawn 在宿主机工作目录执行命令，不内嵌 Docker 或 Landlock。当 Pi 作为内核嵌入多渠道常驻外壳 OpenClaw 时，由 OpenClaw 的沙箱包装层截获非主会话（sandbox.mode: "non-main"）并改写执行器进 Docker / gVisor 容器。',
-      codeExcerpt: `// packages/coding-agent/src/core/tools/bash.ts (内核直跑)
-const child = spawn(shell, ["-c", command], { cwd: resolvedCwd, env: process.env });
-// 若在 OpenClaw 外壳中运行，外层通过 CustomTool / extension hook 改写为容器内执行：
-// docker exec -i openclaw-sandbox-<sessionId> sh -c <command>`,
+        'Retain 编排器批量接收文档/对话，并行调用 LLM 抽取事实（world/experience）、时间区间（chinese_temporal_periods 等）与因果边，再经 embedding_coalescer 合并批请求一次计算向量。',
+      codeExcerpt: `# hindsight_api/engine/retain/orchestrator.py
+facts, chunks = await extract_facts_batch(contents, llm_wrapper=llm, fact_budget=budget)
+embeddings = await embedding_coalescer.embed_texts([f.text for f in facts])
+await pg_retain.insert_facts_and_links(conn, bank_id=bank_id, facts=facts, embeddings=embeddings)`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'packages/coding-agent/src/core/extensions/runner.ts',
-      coreSymbols: 'pi.on("tool_call") · ExtensionRunner.emitToolCall · OpenClaw 8 层策略',
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/engine/memories/postgres.py · hindsight-api-slim/hindsight_api/engine/memories/pg/retain.py',
+      coreSymbols: 'PostgresMemories · asyncpg · partial HNSW indexes · GIN tsvector',
       mechanism:
-        'Pi 内核刻意删除了交互式 Y/N 阻塞弹窗以消除工程师操作中断；安全管控完全下放到轻量 TypeScript 扩展机制中。ExtensionRunner 在每次执行工具前异步触发 "tool_call" 钩子，任一扩展返回 { block: true, reason } 即可直接阻断工具执行并将 reason 作为错误结果回传给 LLM。',
-      codeExcerpt: `// packages/coding-agent/src/core/extensions/runner.ts 拦截路径
-const hookRes = await extensionRunner.emit({ type: "tool_call", toolName, input });
-if (hookRes?.block) {
-  return {
-    content: [{ type: "text", text: \`Blocked by extension: \${hookRes.reason}\` }],
-    isError: true,
-  };
-}`,
+        '全栈单库押注 PostgreSQL：按 fact_type 建局部 HNSW 索引（idx_mu_emb_world/observation/experience）、tsvector GIN 索引与 Trigram 实体模糊索引，通过 memory_links 表与递归 CTE 替代独立图库。',
+      codeExcerpt: `-- Alembic 迁移建立的局部 HNSW 索引，避免跨类型过滤触发全表扫描
+CREATE INDEX idx_mu_emb_world ON memory_units USING hnsw (embedding vector_cosine_ops)
+WHERE fact_type = 'world' AND invalidated_at IS NULL;
+CREATE INDEX idx_mu_text_gin ON memory_units USING gin (search_vector);`,
     },
     {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'packages/agent/src/agent-loop.ts',
-      coreSymbols: 'agentLoop · runLoop · executeToolCalls · getSteeringMessages / getFollowUpMessages',
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/engine/memories/pg/recall.py · hindsight-api-slim/hindsight_api/engine/memories/pg/graph.py · hindsight-api-slim/hindsight_api/engine/cross_encoder.py',
+      coreSymbols: 'retrieve_semantic_bm25_combined_sql · retrieve_temporal_combined_sql · RRF',
       mechanism:
-        'pi-agent-core/src/agent-loop.ts 采用极其精炼的双层循环（核心代码不足 700 行）：外层循环控制整个轮次结束前是否通过 getFollowUpMessages() 排空顺序追加消息；内层循环在 executeToolCalls 遍历当前工具批次时，每执行完一个工具立即调用 getSteeringMessages()，一旦发现用户敲 Enter 注入的纠偏指令，立即终止循环并把其余未跑的工具全部标记为 "Skipped due to queued user message."。',
-      codeExcerpt: `// packages/agent/src/agent-loop.ts 双队列调度核心骨架
-while (true) { // Outer loop: drains followUpMessages after agent would otherwise stop
-  while (hasMoreToolCalls || pendingMessages.length > 0) { // Inner loop: turns & steering
-    const assistantMsg = await streamAssistantResponse(context, config);
-    const { toolResults, steering } = await executeToolCalls(assistantMsg.toolCalls, config);
-    // executeToolCalls 内部每执行完一个工具即检查 config.getSteeringMessages():
-    // if (queued.length) { skipRemainingTools("Skipped due to queued user message."); break; }
-    pendingMessages = steering ?? (await config.getSteeringMessages?.()) ?? [];
-  }
-  const followUps = (await config.getFollowUpMessages?.()) ?? [];
-  if (followUps.length === 0) break;
-  pendingMessages = followUps;
-}`,
+        'Recall 在 PG 内并行触发四路检索（局部 HNSW 语义、tsvector BM25、时序组合、图边扩散），通过 UNION ALL 规避 ROW_NUMBER() PARTITION BY 导致的 SeqScan，再经 RRF 与 Cross-Encoder 精排。',
+      codeExcerpt: `-- hindsight_api/engine/memories/pg/recall.py
+-- UNION ALL 分支使 PG 规划器为每个 fact_type 独立走局部 HNSW 索引
+(SELECT id, text, 1 - (embedding <=> $1::vector) AS sim FROM memory_units
+ WHERE bank_id = $2 AND fact_type = 'world' ORDER BY embedding <=> $1::vector LIMIT $3)
+UNION ALL
+(SELECT id, text, 1 - (embedding <=> $1::vector) AS sim FROM memory_units
+ WHERE bank_id = $2 AND fact_type = 'observation' ORDER BY embedding <=> $1::vector LIMIT $3)`,
     },
     {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'packages/coding-agent/src/core/session-manager.ts · compaction/compaction.ts',
-      coreSymbols: 'SessionManager · leafId · parentId JSONL DAG · branchSummary · session_before_compact',
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/engine/memories/pg/entity_resolver.py · hindsight-api-slim/hindsight_api/engine/consolidation/triage.py',
+      coreSymbols: 'EntityResolver · invalidated_at · observation_history',
       mechanism:
-        'SessionManager 将所有对话消息、工具记录、分支摘要与压缩事件作为只追加节点写入本地 .jsonl 文件，每条 SessionEntry 携带唯一 id 与 parentId 形成有向无环图（DAG），并通过指针 leafId 标识当前活跃分支末端。执行 /tree 或 branch(entryId) 仅需移动 leafId 并沿 parentId 向上回溯 getBranch() 投影当前上下文；切换分支时触发 branchSummary，超窗时触发 compaction.ts 及 session_before_compact 扩展钩子。',
-      codeExcerpt: `// packages/coding-agent/src/core/session-manager.ts DAG 投影逻辑
-export interface SessionEntry { id: string; parentId: string | null; type: string; data: unknown; }
-getBranch(fromId = this.leafId): SessionEntry[] {
-  const path: SessionEntry[] = [];
-  let cursor = this.byId.get(fromId);
-  while (cursor) { path.push(cursor); cursor = cursor.parentId ? this.byId.get(cursor.parentId) : undefined; }
-  return path.reverse();
-}`,
+        '采用非破坏式事实演化：新事实不覆盖旧行，而是在 Consolidation 阶段形成带有 source_memory_ids 引文血缘与 proof_count 的 Observation，对失效事实标记 invalidated_at 保留完整历史审计。',
+      codeExcerpt: `# hindsight_api/engine/consolidation/consolidator.py
+# 新事实与既有 Observation 比对：支持巩固强化(proof_count+1)或标记旧单位失效
+if decision.action == "INVALIDATE":
+    await mark_memory_units_invalidated(conn, unit_ids=decision.superseded_ids)
+await append_observation_history(conn, obs_id=obs.id, source_ids=new_fact_ids)`,
     },
     {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'packages/coding-agent/src/modes/rpc/ · OpenClaw Subagent Registry',
-      coreSymbols: 'RPC JSON-Line stdin/stdout · pi-ai 4 Wire Protocols',
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/engine/consolidation/consolidator.py · hindsight-api-slim/hindsight_api/engine/mental_model_refresh.py · hindsight-api-slim/hindsight_api/engine/reflect/agent.py',
+      coreSymbols: 'Consolidator · MentalModelRefresh · ReflectAgent',
       mechanism:
-        'Pi 本体刻意不在 core 中内置多智能体调度，防止隐藏子代理黑盒导致上下文与成本失控；需要嵌入多智能体系统时，一方面可通过 RPC 模式（stdin/stdout JSON-line 协议）被外部控制器（如 OpenClaw 的 Subagent Registry 与 ACP 网关）无头拉起多个隔离实例，另一方面也可在扩展内注册自定义工具调用 agentLoop()。',
-      codeExcerpt: `// RPC 模式无头进程控制协议示意 (stdin -> stdout event stream)
-// 父编排器写入 stdin: {"type":"prompt","message":"Analyze auth.ts"}
-// Pi 子进程流式输出 stdout: {"type":"message_update",...} {"type":"agent_end",...}`,
+        '后台 Consolidation Worker 将碎片 Facts 归纳为 Observations，并异步刷新预计算的 Mental Models（结构化常驻问答摘要）；运行时直接读取 Mental Models 可实现毫秒级零 LLM 认知注入。',
+      codeExcerpt: `# hindsight_api/engine/mental_model_refresh.py
+async def refresh_mental_model(bank_id: str, model_id: str):
+    # 使用 ReflectAgent 综合最新 Observations 与 Facts，回写结构化 Markdown 摘要
+    synthesis = await reflect_agent.run(bank_id=bank_id, query=model.standing_query)
+    await update_mental_model_content(conn, model_id, synthesis.text, last_seen_at=now)`,
     },
     {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'packages/coding-agent/src/core/tools/ · packages/ai/src/',
-      coreSymbols: 'read / write / edit / bash · pi-ai streamSimple · SKILL.md Progressive Disclosure',
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'hindsight-api-slim/hindsight_api/api/http.py · hindsight-api-slim/hindsight_api/api/mcp.py · hindsight-api-slim/hindsight_api/engine/db_budget.py',
+      coreSymbols: 'FastAPI Router · MCP Server · bank_id · tag_groups · db_budget',
       mechanism:
-        'pi-coding-agent 仅注册 read、write、edit、bash 四个原子工具，刻意省去单独的 grep/glob 工具而交由 bash + ripgrep 处理；复杂领域指令不预先塞入 System Prompt，而是只注入 SKILL.md 的简短摘要，待模型需要时用 read 工具按需读取完整技能文档。底层 pi-ai 包围绕 OpenAI Completions/Responses、Anthropic Messages 与 Google Gemini 四条线协议统一流式输出与 Thinking Blocks。',
-      codeExcerpt: `// 极简四原子工具注册表 + 渐进式 SKILL.md 发现
-const builtinTools = [readTool, writeTool, editTool, bashTool];
-// System prompt 仅包含 <available_skills> 名称与路径索引（<1k tokens），
-// 触发特定工作流时模型自行调用 read(path=".../SKILL.md") 加载完整规范`,
+        '以 bank_id 为物理索引分区核心，配合 tags_match（any/all）、tag_groups 与 db_budget / fact_budget 配额控制多租户资源，原生暴露 HTTP API 与 MCP Server 工具端点。',
+      codeExcerpt: `# hindsight_api/api/mcp.py
+@mcp.tool()
+async def recall(bank_id: str, query: str, tags: list[str] | None = None, budget: str = "mid"):
+    return await engine.recall(bank_id=bank_id, query=query, tags=tags, budget=budget)`,
     },
   ],
-  openhands: [
+  openviking: [
     {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'openhands-workspace/ · openhands-sdk/openhands/sdk/workspace/remote/',
-      coreSymbols: 'DockerWorkspace · RemoteWorkspace · ActionExecutionServer',
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'openviking/session/memory/extract_loop.py · openviking/session/memory/memory_updater.py',
+      coreSymbols: 'ExtractLoop.run · _retryable_resolution_issues · MemoryUpdater',
       mechanism:
-        'OpenHands 将运行环境抽象为独立的 Workspace 客户端与运行在容器内部的 ActionExecutionServer（HTTP/WebSocket 守护进程）。Agent 在宿主机或控制平面生成的每一条 Bash 或文件操作 Action，都经序列化通过 REST/WS 发送到隔离 Docker 容器或云端 Modal/K8s MicroVM 内的服务端执行，并配合 network_isolation 开关隔离外网请求。',
-      codeExcerpt: `// openhands-workspace Docker/Remote 执行边界示意
-class DockerWorkspace(BaseWorkspace):
-    def execute_action(self, action: Action) -> Observation:
-        # 通过容器端口映射向沙箱内部 ActionExecutionServer 发送序列化指令
-        resp = self.http_client.post(f"{self.server_url}/execute_action", json=action.model_dump())
-        return Observation.model_validate(resp.json())`,
+        'Session 提交后触发 ExtractLoop 异步提取用户画像、事件与 Agent 经验轨迹；内置 Schema 校验与 _build_resolution_repair_instruction() 自修复重试，确保提取结果合法映射到 viking:// URI。',
+      codeExcerpt: `# openviking/session/memory/extract_loop.py
+operations, raw_records = await self._run_extraction_pass()
+issues = self._retryable_resolution_issues(operations)
+if issues:
+    repair_prompt = self._build_resolution_repair_instruction(issues)
+    operations = await self._repair_operations(repair_prompt)
+await self.memory_updater.apply(operations)`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'openhands-sdk/openhands/sdk/security/analyzer.py · openhands-sdk/openhands/sdk/security/confirmation_policy.py',
-      coreSymbols: 'SecurityAnalyzer · SecurityRisk (LOW/MEDIUM/HIGH) · ConfirmRisky',
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'openviking/storage/viking_fs/_ops.py · openviking/storage/vectordb_adapters/pgvector_adapter.py · openviking/service/compile_store_postgres.py',
+      coreSymbols: 'VikingFS · PGVectorAdapter · CompileStorePostgres',
       mechanism:
-        '在 V1 SDK 中，Conversation 循环在调度待执行的 Tool Action 前先调用 SecurityAnalyzer.security_risk(action) 进行静态或 LLM 风险评估，打上 LOW / MEDIUM / HIGH / UNKNOWN 标签；随后交由 ConfirmationPolicy（如 ConfirmRisky(threshold=HIGH)）判断是否命中拦截阈值，一旦命中立即把会话状态机置为 WAITING_FOR_CONFIRMATION 挂起等待人工放行。',
-      codeExcerpt: `# openhands-sdk/openhands/sdk/security/confirmation_policy.py
-risk = self.security_analyzer.security_risk(action)
-if self.confirmation_policy.should_confirm(risk):
-    self.state.execution_status = ConversationExecutionStatus.WAITING_FOR_CONFIRMATION
-    return  # 挂起等待人工 approve / reject 回调`,
+        '采用内容与索引双层解耦：RAGFS/VikingFS 存储目录树原文、.abstract.md(L0) 与 .overview.md(L1)；向量索引层通过 Adapter 统一支持本地引擎、PGVector、OpenGauss 与火山 VikingDB。',
+      codeExcerpt: `# openviking/storage/vectordb_adapters/pgvector_adapter.py
+# 双层解耦: 向量索引表仅保存 URI、层级(0/1/2)、元数据与 Embedding，正文存于 VikingFS
+class PGVectorAdapter(VectorDBAdapter):
+    async def search(self, collection: str, vector: list[float], filter_expr: dict, top_k: int):
+        # 结合 scope_dsl 与 level 过滤执行 pgvector 检索并返回 viking:// URI`,
     },
     {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'openhands-sdk/openhands/sdk/conversation/ · openhands-sdk/openhands/sdk/event/',
-      coreSymbols: 'Conversation.run() · EventStream · Stagnation / MaxIterations Guard',
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'openviking/retrieve/hierarchical_retriever.py · openviking/retrieve/context_assembler/budget.py · openviking/retrieve/intent_analyzer.py',
+      coreSymbols: 'HierarchicalRetriever.retrieve · RetrieverMode.THINKING · ContextAssembler',
       mechanism:
-        'Conversation 类围绕不可变 EventStream 运行主状态机循环：每次迭代从 EventStream 切片视图构造 Prompt 请求模型，产出的 ActionEvent 写入流并分派给工具/沙箱执行，返回的 ObservationEvent 再次追加进流并通知所有订阅者（UI/WebSocket/日志器）。服务端层通过分布式沙箱池调度数百个并发 SWE 任务。',
-      codeExcerpt: `# openhands-sdk/openhands/sdk/conversation/ 核心迭代步
-while not self.is_finished():
-    view = View.from_events(self.state.events)
-    if self.condenser.should_condense(view):
-        self.state.events.append(self.condenser.condense(view))
-    action_event = self.agent.step(view)
-    observation = self.workspace.execute(action_event)
-    self.state.events.append(observation)`,
-    },
-    {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'openhands-sdk/openhands/sdk/context/condenser/llm_summarizing_condenser.py',
-      coreSymbols: 'LLMSummarizingCondenser · Condensation Event · keep_first · MEMORY.md',
-      mechanism:
-        'LLMSummarizingCondenser 并不物理删除 EventStream 中的历史记录，而是计算窗口超限后保留前 keep_first 条初始任务目标与近期事件，调用摘要模型生成摘要并向 EventStream 追加一条携带 forgotten_event_ids 与 summary 的 Condensation 事件；后续 View 视图生成器自动过滤被遗忘事件并替换为该摘要。长期记忆则通过 load_memory=True 注入用户级与项目级 MEMORY.md。',
-      codeExcerpt: `# openhands-sdk/openhands/sdk/context/condenser/llm_summarizing_condenser.py
-class LLMSummarizingCondenser(Condenser):
-    def condense(self, view: View) -> Condensation:
-        head = view.events[:self.keep_first]
-        to_forget = view.events[self.keep_first : -self.keep_recent]
-        summary_text = self.llm.summarize(to_forget)
-        return Condensation(forgotten_event_ids=[e.id for e in to_forget], summary=summary_text)`,
-    },
-    {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'openhands-sdk/openhands/sdk/subagent/ · openhands-sdk/openhands/sdk/agent/',
-      coreSymbols: 'AgentDelegateAction · CodeActAgent · BrowsingAgent',
-      mechanism:
-        '主智能体（如 CodeActAgent）通过发出 AgentDelegateAction（指定目标代理名与子任务参数）在共享或嵌套的 Workspace 上下文里拉起专职子智能体（如负责操作 Playwright 无头浏览器的 BrowsingAgent 或测试验证代理），子代理完成后将 AgentDelegateObservation 回填进父 EventStream。',
-      codeExcerpt: `# AgentDelegateAction 跨角色委派协议
-action = AgentDelegateAction(
-    agent="BrowsingAgent",
-    inputs={"task": "打开 http://localhost:3000 检查登录页控制台报错"}
+        '先由 IntentAnalyzer 拆解会话意图，再由 HierarchicalRetriever 沿目录树优先队列递归下钻（level=[0,1] 粗筛摘要），THINKING 模式调用 Reranker 精排，最后由 ContextAssembler 按 Token 预算按需展开 L2 原文。',
+      codeExcerpt: `# openviking/retrieve/hierarchical_retriever.py
+if mode is None:
+    mode = RetrieverMode.THINKING if self._rerank_client else RetrieverMode.QUICK
+# 支持按 level=[0, 1, 2] 控制仅拉取 L0(.abstract.md)/L1(.overview.md) 或展开 L2 原文
+candidates = await vector_proxy.search_hierarchical(
+    query_vector=query_vector, target_dirs=target_dirs, level=level, scope_dsl=scope_dsl
 )`,
     },
     {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'openhands-sdk/openhands/sdk/tool/ · openhands-sdk/openhands/sdk/mcp/',
-      coreSymbols: 'ToolDefinition · Action / Observation Pydantic Schema · MCPClient',
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'openviking/session/memory/memory_updater.py · openviking/retrieve/memory_lifecycle.py · openviking/scheduling/expiry/service.py',
+      coreSymbols: 'MemoryUpdater · events_time_decay_protection · ExpiryService',
       mechanism:
-        '所有工具（Bash、FileEditor、Browser、MCP 工具）均基于强类型 Pydantic Action/Observation 模型契约定义，天然支持序列化跨网络传输到容器内的 ActionExecutionServer 执行，并通过 FastMCP 客户端统一映射外部 MCP 工具Schema。',
-      codeExcerpt: `# openhands/sdk/tool/ 契约定义范式
-class BashAction(Action):
-    command: str
-    timeout: int = 60
-class BashObservation(Observation):
-    exit_code: int
-    stdout: str`,
+        'MemoryUpdater 通过 merge_op 对同一 URI 目录下的旧记忆生成增量 Patch，保留 experience_lineage 经验演化谱系；检索期支持 events_time_decay_protection 时间衰减与定期 TTL 过期清理。',
+      codeExcerpt: `# openviking/retrieve/hierarchical_retriever.py
+if events_time_decay_protection is not None:
+    parse_duration_ms(events_time_decay_protection, parameter_name="events_time_decay_protection")
+    decay_kwargs = {"events_time_decay_protection": events_time_decay_protection, "request_now": request_now}`,
+    },
+    {
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'openviking/service/agent_evolution_service.py · openviking/service/compile_scheduler.py',
+      coreSymbols: 'AgentEvolutionService · CompileScheduler · consolidation_context_provider',
+      mechanism:
+        'CompileScheduler 在目录文件更新后异步重算 .abstract.md(L0) 与 .overview.md(L1) 摘要；AgentEvolutionService 将重复任务轨迹持续蒸馏成经验记忆与 Skill 优化补丁。',
+      codeExcerpt: `# openviking/service/compile_scheduler.py
+# 异步调度器监听目录脏标记，重编 L0 摘要(~256字) 与 L1 概览(~4000字) 并更新向量索引
+await compile_scheduler.enqueue(target_uri="viking://agent/ops/memories/", reason="memory_patch")`,
+    },
+    {
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'openviking/session/memory/memory_isolation_handler.py · openviking/service/mcp_service.py · openviking/pyagfs/',
+      coreSymbols: 'VikingDBManagerProxy · MemoryIsolationHandler · MCP Service',
+      mechanism:
+        '所有读写强制经由绑定 RequestContext 的 VikingDBManagerProxy，按账户哈希与 Scope DSL 隔离租户目录空间；提供 FastAPI Server、MCP 工具协议与 pyagfs 文件系统客户端。',
+      codeExcerpt: `# openviking/retrieve/hierarchical_retriever.py
+# 每次检索必须绑定当前 RequestContext 包装代理，防止跨账户越权访问
+vector_proxy = VikingDBManagerProxy(self.vector_store, ctx)`,
     },
   ],
-  goose: [
+  lightrag: [
     {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'crates/goose/src/agents/extension_manager/mod.rs',
-      coreSymbols: 'tokio::process::Command · RMCP Stdio Child Process',
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'lightrag/operate.py · lightrag/lightrag.py',
+      coreSymbols: '_process_json_extraction_result · _handle_single_entity_extraction · _handle_single_relationship_extraction',
       mechanism:
-        'Goose 由 Rust 内核 oi-kit 驱动，设计定位为本地桌面与 CLI 高性能助手，内置 Developer 扩展及外部 stdio MCP 服务器直接通过 tokio::process::Command 在宿主机工作目录拉起运行，无内核级 Landlock/容器包装；企业或高危场景需外部用 Nix Flakes 或 DevContainer 运行整个 Goose 实例。',
-      codeExcerpt: `// crates/goose/src/agents/extension_manager/mod.rs
-let transport = TokioChildProcess::new(
-    Command::new(&cmd).args(&args).current_dir(&working_dir)
-)?;
-let client = ().serve(transport).await?;`,
+        '文本分块后调用 LLM 按 JSON/分隔符抽取实体（Entity）与关系（Relation），内置截断原因检测（_truncation_cause_suffix）与标识符标准化，并发写入三类向量表与知识图谱。',
+      codeExcerpt: `# lightrag/operate.py
+entities, relationships = await _process_json_extraction_result(
+    raw_result, chunk_key=chunk_id, timestamp=now, file_path=file_path
+)
+# 按标准化实体名与 (src, tgt) 边键全局聚合，避免重复建节点`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'crates/goose/src/tool_inspection.rs · permission/',
-      coreSymbols: 'ToolInspector Trait · ToolInspectionManager · Allow / Deny / RequireApproval',
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'lightrag/kg/postgres_impl.py · lightrag/kg/neo4j_impl.py · lightrag/kg/factory.py',
+      coreSymbols: 'PGKVStorage · PGVectorStorage · PGGraphStorage (Apache AGE) · Neo4JStorage',
       mechanism:
-        'crates/goose/src/tool_inspection.rs 定义了异步 ToolInspector trait 与 ToolInspectionManager 编排链：在模型返回工具调用请求后，检查器按当前权限模式（Autonomous / Smart Approve / Manual）及逐工具权限表（Always Allow / Ask Before / Never Allow）并行或顺序审查，返回 InspectionResult（Allow、Deny 或触发前端弹窗等待用户决策的 RequireApproval）。',
-      codeExcerpt: `// crates/goose/src/tool_inspection.rs 检查器架构
-#[async_trait]
-pub trait ToolInspector: Send + Sync {
-    async fn inspect(&self, tool_requests: &[ToolRequest], messages: &[Message]) -> Vec<InspectionResult>;
-}
-// InspectionAction::Allow | InspectionAction::Deny | InspectionAction::RequireApproval`,
+        '通过 kg/factory.py 解耦 KV、Vector 与 Graph 三大存储槽：生产环境既可用 Neo4j + Qdrant，也可在 postgres_impl.py 中实现全 PG 单库方案（pgvector strict_order + Apache AGE 图扩展，带 AGE 版本崩溃熔断保护）。',
+      codeExcerpt: `# lightrag/kg/postgres_impl.py
+AGE_FIRST_UNSUPPORTED_VERSION = (1, 8, 0)
+AGE_INSTALLED_SQL = "SELECT extversion FROM pg_extension WHERE extname = 'age'"
+# pgvector >= 0.8 启用迭代扫描，防止带 workspace 条件过滤时 HNSW 召回不满 top_k
+HNSW_ITERATIVE_SCAN = "SET LOCAL hnsw.iterative_scan = strict_order"`,
     },
     {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'crates/goose/src/recipe/mod.rs · template_recipe.rs · validate_recipe.rs',
-      coreSymbols: 'Recipe / SubRecipe · minijinja Template Rendering · Tokio Async Join',
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'lightrag/operate.py · lightrag/lightrag.py',
+      coreSymbols: 'kg_query · local / global / hybrid / mix · _truncate_vdb_content',
       mechanism:
-        'Goose 通过 crates/goose/src/recipe/ 将可复用工作流声明为 YAML Recipe 与 SubRecipe；template_recipe.rs 借助 minijinja 模板引擎渲染变量参数、扩展列表与系统指令；运行时依托 Rust Tokio 异步运行时并发驱动多个 MCP 工具调用，支持 headless CLI（goose run --recipe）无缝嵌入 CI/Cron。',
-      codeExcerpt: `// crates/goose/src/recipe/template_recipe.rs 渲染管线
-pub fn render_recipe_content(raw_yaml: &str, params: HashMap<String, String>) -> Result<Recipe> {
-    let env = minijinja::Environment::new();
-    let rendered = env.render_str(raw_yaml, params)?;
-    let recipe: Recipe = serde_yaml::from_str(&rendered)?;
-    validate_recipe(&recipe)?;
-    Ok(recipe)
-}`,
-    },
-    {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'crates/goose/src/context_mgmt/mod.rs · crates/oi-kit-provider-types/src/conversation/message.rs',
-      coreSymbols: 'Conversation · oi-kit compact_messages · Builtin Memory MCP',
-      mechanism:
-        'crates/oi-kit-provider-types/src/conversation/ 维护强类型 Message 序列与 Token 计数预算；当 crates/goose/src/context_mgmt/mod.rs 检测到上下文接近阈值时，调用 oi-kit 压缩管线将早期工具输出与对话轮次压缩为紧凑摘要消息；长期跨会话记忆则完全统一抽象为内置的 Memory MCP 扩展，由本地文件/SQLite 读写持久化。',
-      codeExcerpt: `// crates/goose/src/context_mgmt/mod.rs 上下文超限自动压缩判断
-if self.token_usage_ratio(&conversation) > COMPACTION_THRESHOLD {
-    conversation = compact_messages(&self.provider, &conversation).await?;
-}`,
-    },
-    {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'crates/goose/src/agents/state_machine/ · agents/subagent_handler.rs · recipe/mod.rs',
-      coreSymbols: 'SubRecipe · Subagents MCP Extension · ACP Protocol',
-      mechanism:
-        '一方面在 Recipe 层面支持嵌套 SubRecipe（为子任务分配独立的指令、模型与受限 MCP 扩展列表）以及通过 Subagents MCP 工具动态派生隔离会话；另一方面在网络协议层实现开放的 ACP（Agent Client Protocol），让 Goose 能作为标准客户端或节点与外部异构代理网格通信。',
-      codeExcerpt: `// crates/goose/src/recipe/mod.rs SubRecipe 隔离结构
-pub struct SubRecipe {
-    pub name: String,
-    pub path: String,
-    pub values: Option<HashMap<String, Value>>,
-    pub sequential_when_repeated: bool,
-}`,
-    },
-    {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'crates/goose/src/agents/extension_manager/mod.rs',
-      coreSymbols: 'ExtensionManager · rmcp (Rust MCP SDK) · ExtensionConfig',
-      mechanism:
-        'Goose 几乎将全部工具能力统一沉淀到 MCP 协议层：ExtensionManager 基于官方 Rust MCP SDK（rmcp）统一管理内置扩展（developer、memory、computercontroller）与第三方 stdio / SSE / Streamable HTTP 服务器，负责工具列表聚合、命名空间前缀防冲突与并发路由。',
-      codeExcerpt: `// crates/goose/src/agents/extension_manager.rs 工具调用路由
-pub async fn dispatch_tool_call(&self, call: CallToolRequest) -> Result<CallToolResult> {
-    let (ext_name, tool_name) = parse_prefixed_tool(&call.name)?;
-    let client = self.clients.get(ext_name).ok_or(ExtensionError::NotFound)?;
-    client.call_tool(CallToolRequestParam { name: tool_name, arguments: call.arguments }).await
-}`,
-    },
-  ],
-  langgraph: [
-    {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'libs/prebuilt/langgraph/prebuilt/tool_node.py（BYOE 解耦架构）',
-      coreSymbols: 'ToolNode · 外部 E2B / Modal / Pyodide Tool 封装',
-      mechanism:
-        'LangGraph 作为纯状态图编排引擎不耦合任何代码执行环境（BYOE）。需要安全执行生成代码时，开发者将 E2B Sandbox、Modal 或 Docker SDK 封装成常规 Python @tool 节点注册进 ToolNode，由图状态驱动执行并回收结果。',
-      codeExcerpt: `@tool
-def run_python_in_sandbox(code: str) -> str:
-    # 业务节点自行管理外部 MicroVM 生命周期
-    with Sandbox() as sbx:
-        execution = sbx.run_code(code)
-        return execution.text`,
-    },
-    {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'libs/langgraph/langgraph/types.py · pregel/_loop.py',
-      coreSymbols: 'interrupt(value) · GraphInterrupt 异常 · Command(resume=...) · recursion_limit',
-      mechanism:
-        'LangGraph 实现跨天级人工审批的核心机制异常精巧：当 Node 内执行到 interrupt(payload) 时，函数直接抛出内部控制流异常 GraphInterrupt；PregelLoop 在当前 Superstep 边界捕获该异常后，将完整状态、pending_writes 及中断载荷通过 BaseCheckpointSaver 持久化入库并终止当前进程。数天后外部系统传入 Command(resume=decision) 恢复时，PregelLoop 读取快照重放当前节点并把 decision 作为 interrupt() 的返回值继续运行。',
-      codeExcerpt: `# libs/langgraph/langgraph/pregel/_loop.py & types.py 机制示意
-def interrupt(value: Any) -> Any:
-    # 若当前运行上下文已有 resume 注入值则返回，否则抛 GraphInterrupt 挂起
-    if resume_val := get_resume_value_from_scratchpad():
-        return resume_val
-    raise GraphInterrupt((Interrupt(value=value),))`,
-    },
-    {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'libs/langgraph/langgraph/pregel/_loop.py · main.py · types.py',
-      coreSymbols: 'PregelLoop (Plan -> Execute -> Update) · Send(node, arg)',
-      mechanism:
-        'Pregel 引擎按离散 Superstep 推进三阶段循环：① Plan：根据通道版本变更（channels_to_nodes）筛选本轮待激活节点与动态 Send() 任务；② Execute：通过线程池或 asyncio 并发执行所有就绪节点，各自写入独立暂存区（writes）；③ Update：屏障同步后经 State Reducer 原子归约更新全局状态并推进版本号，直到无待写通道或触及 recursion_limit。',
-      codeExcerpt: `# libs/langgraph/langgraph/pregel/_loop.py 三阶段超步模型
-while loop.tick(): # 1. Plan: 判定触发的节点 + Send() 动态扇出任务
-    # 2. Execute: 并行执行本轮所有 tasks，收集各自写入
-    await runner.execute(loop.tasks)
-    # 3. Update: 原子应用 Reducer 更新 Channels 并持久化 Checkpoint
-    loop.apply_writes()`,
-    },
-    {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'libs/checkpoint/langgraph/checkpoint/base/__init__.py · store/base/__init__.py',
-      coreSymbols: 'BaseCheckpointSaver (put / put_writes / get_tuple) · BaseStore · RemoveMessage',
-      mechanism:
-        '短期线程状态由 BaseCheckpointSaver 按 (thread_id, checkpoint_ns, checkpoint_id) 链表落盘，每次 Superstep 生成唯一 checkpoint_id，天然支持读取任意历史快照并修改 State 派生时间旅行新分支。跨线程长期语义记忆交由独立的 BaseStore 接口管理，按 Tuple Namespace（如 (user_id, "preferences")）隔离存取并支持向量检索。',
-      codeExcerpt: `# BaseCheckpointSaver & BaseStore 分层契约
-tuple = checkpointer.get_tuple({"configurable": {"thread_id": "t1", "checkpoint_id": "ckpt_02"}})
-# 跨线程语义记忆读取（Namespace 隔离）
-memories = store.search(("user_42", "coding_style"), query="formatting preferences")`,
-    },
-    {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'libs/langgraph/langgraph/graph/state.py · types.py',
-      coreSymbols: 'StateGraph Subgraph · Command(goto=..., update=..., graph=Command.PARENT)',
-      mechanism:
-        '每个子智能体可以封装为拥有私有 State Schema 的独立编译子图（Subgraph）防止内部推理细节污染全局消息流；智能体之间的移交（Handoff）与 Supervisor 路由不再依赖脆弱的文本解析，而是直接从节点或工具返回 Command(goto="target_agent", update={...}) 精确切换控制权。',
-      codeExcerpt: `# Command(goto=...) 实现显式 Handoff 移交
-def transfer_to_reviewer(state: AgentState) -> Command[Literal["reviewer"]]:
-    return Command(
-        goto="reviewer",
-        update={"draft_code": state["code"]},
-        graph=Command.PARENT
-    )`,
-    },
-    {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'libs/prebuilt/langgraph/prebuilt/tool_node.py',
-      coreSymbols: 'ToolNode · InjectedState / InjectedStore · langchain-mcp-adapters',
-      mechanism:
-        'ToolNode 接收模型输出的 tool_calls 数组，自动并发调度工具执行、通过 InjectedState/InjectedStore 向工具函数安全注入不可由模型伪造的后端状态与长期记忆句柄，并可选捕获异常转为 ToolMessage 交由模型自纠正。',
-      codeExcerpt: `@tool
-def update_user_note(note: str, store: Annotated[BaseStore, InjectedStore]) -> str:
-    # 模型只需提供 note，store 句柄由 ToolNode 在服务端安全注入
-    store.put(("user_notes",), "latest", {"text": note})
-    return "saved"`,
-    },
-  ],
-  crewai: [
-    {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'crewai-tools/crewai_tools/tools/code_interpreter_tool/code_interpreter_tool.py',
-      coreSymbols: 'CodeInterpreterTool · docker.from_env() · SandboxPython',
-      mechanism:
-        'CrewAI 常规业务工具直接运行在宿主 Python 进程内；仅当 Agent 开启 allow_code_execution=True 时注入 CodeInterpreterTool。源码中当 unsafe_mode=False 时优先通过 Docker Python SDK（docker.from_env()）拉起或复用容器执行模型生成的脚本；无 Docker 时提供 SandboxPython AST/全局变量受限沙箱降级（禁止 os、sys、subprocess、exec 等）。',
-      codeExcerpt: `# CodeInterpreterTool 容器隔离执行路径
-if not self.unsafe_mode:
-    client = docker.from_env()
-    container = self._init_docker_container(client)
-    res = container.exec_run(["python3", "-c", code])
-    return res.output.decode()`,
-    },
-    {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'lib/crewai/src/crewai/task.py · lib/crewai/src/crewai/agent/core.py',
-      coreSymbols: 'guardrail 校验循环 · guardrail_max_retries · human_input · max_iter / max_rpm',
-      mechanism:
-        'Task._execute_core 在 Agent 产出最终结果后执行挂载的 guardrail 校验函数（支持同步函数或 LLM 裁判）：若返回 (False, error_feedback)，框架自动拦截交付、把反馈注入上下文要求 Agent 重做，直至通过或达到 guardrail_max_retries；同时 Agent 内置 max_iter（单任务最大推理迭代）与 max_rpm（全局令牌桶限流）防死循环烧钱，human_input=True 则在最终返回前阻塞终端等待审阅意见。',
-      codeExcerpt: `# lib/crewai/src/crewai/task.py guardrail 校验重做循环逻辑
-for attempt in range(self.guardrail_max_retries + 1):
-    passed, result_or_err = self._invoke_guardrail(task_output)
-    if passed:
-        return result_or_err
-    task_output = agent.execute_task(self, context=f"Fix previous error: {result_or_err}")`,
-    },
-    {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'lib/crewai/src/crewai/crew.py · lib/crewai/src/crewai/flow/flow.py',
-      coreSymbols: 'Process.sequential / hierarchical · async_execution · @start / @listen / @router',
-      mechanism:
-        'Crew.kickoff 按 Process.sequential 顺序推进或 Process.hierarchical 生成临时 Manager Agent 动态派单；标注 async_execution=True 的相邻 Task 通过线程池/Future 并发执行并在下游依赖节点 await 汇合。外层 Flow 引擎（flow.py）维护事件图监听器注册表，方法执行完按返回事件名触发所有 @listen/@router 匹配节点。',
-      codeExcerpt: `# lib/crewai/src/crewai/flow/flow.py 事件路由注册与触发
-class Flow(Generic[T]):
-    @start()
-    def fetch(self): ...
-    @router(fetch)
-    def branch(self, data):
-        return "ok" if data.valid else "retry"`,
-    },
-    {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'lib/crewai/src/crewai/memory/ · flow/persistence/sqlite.py',
-      coreSymbols: 'Memory.remember / recall · composite_score(semantic + recency + importance) · @persist',
-      mechanism:
-        '新版 CrewAI 统一 Memory 模块在 remember() 时由 LLM 自动分析文本语义域、分类标签与重要度权重；任务前由 contextual_memory 调用 recall() 结合“向量语义相似度 + 时间衰减 recency + 重要度 importance”复合排序召回上下文。Flows 则通过 @persist 装饰器在每次节点完成后将 Pydantic self.state 序列化存入 SQLiteFlowPersistence；respect_context_window=True 在超窗时触发自动摘要。',
-      codeExcerpt: `# 复合评分召回与 Flows @persist 持久化机制
-score = (
-    semantic_weight * cosine_sim(query_vec, item.vec)
-    + recency_weight * decay(now - item.created_at)
-    + importance_weight * item.importance
+        '检索先抽提 low_level_keywords（具体实体）与 high_level_keywords（宏观主题），分别检索 entities_vdb 与 relationships_vdb 并沿图扩展 1-hop 邻域；mix 模式叠加 chunks_vdb 后按三类独立 Token 配额装配。',
+      codeExcerpt: `# lightrag/lightrag.py
+resp = await rag.aquery(
+    "分析订单服务与库存中心之间的数据一致性瓶颈",
+    param=QueryParam(mode="mix", top_k=40, chunk_top_k=10, enable_rerank=True)
 )`,
     },
     {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'lib/crewai/src/crewai/tools/agent_tools/ · lib/crewai/src/crewai/crew.py',
-      coreSymbols: 'DelegateWorkTool · AskQuestionTool · allow_delegation=True',
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'lightrag/operate.py · lightrag/kg/anchor_lock.py',
+      coreSymbols: '_handle_entity_relation_summary · _summarize_descriptions · anchor_lock',
       mechanism:
-        '当 Agent 配置 allow_delegation=True 时，Crew 在组装阶段自动向该 Agent 的工具列表中注入 DelegateWorkTool（委派完整子任务给指定同事）和 AskQuestionTool（向指定同事提问获取信息），并把所有队友的 Role 与 Goal 拼入工具描述中供模型动态协作。',
-      codeExcerpt: `# lib/crewai/src/crewai/crew.py 动态注入委派工具
-if agent.allow_delegation:
-    coworkers = [a for a in self.agents if a != agent]
-    tools.extend([DelegateWorkTool(agents=coworkers), AskQuestionTool(agents=coworkers)])`,
+        '并发写入时通过 anchor_lock 锁住目标实体/边；新旧文档描述叠加后若超出阈值，触发 _handle_entity_relation_summary() 调用 LLM 增量合并摘要，无双时态有效区间字段。',
+      codeExcerpt: `# lightrag/operate.py
+async def _handle_entity_relation_summary(entity_or_relation_name, description_list, global_config):
+    # 若累计描述片段超过 force_llm_summary_on_merge 阈值，调用 LLM 合并压缩
+    if len(description_list) >= threshold:
+        return await _summarize_descriptions(entity_or_relation_name, description_list, global_config)`,
     },
     {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'lib/crewai/src/crewai/tools/base_tool.py · events/',
-      coreSymbols: 'BaseTool (_run / args_schema) · crewai_event_bus · MCPServerAdapter',
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'lightrag/operate.py · lightrag/kg/file_fingerprint.py',
+      coreSymbols: 'rebuild_knowledge_from_chunks · _locked_rebuild_entity · file_fingerprint',
       mechanism:
-        '所有自定义工具继承 BaseTool 并以 Pydantic BaseModel 定义 args_schema，执行期由内部 CrewEventsBus（支持 OpenTelemetry Span 追踪）派发工具启停事件，并可通过 MCPServerAdapter 把外部 MCP 服务器工具一键转为 BaseTool 实例供 Agent 调用。',
-      codeExcerpt: `class CustomSearchTool(BaseTool):
-    name: str = "search_docs"
-    args_schema: Type[BaseModel] = SearchInput
-    def _run(self, query: str) -> str:
-        return search_backend(query)`,
+        '通过 file_fingerprint 校验跳过已入库文档实现增量构建；删除单篇文档后通过 rebuild_knowledge_from_chunks() 精准重算受影响实体与边，无需全图推倒重来。',
+      codeExcerpt: `# lightrag/operate.py
+async def rebuild_knowledge_from_chunks(entities_to_rebuild, relationships_to_rebuild, ...):
+    # 文档删除后仅对受波及实体/边加锁重聚合并刷新图与向量索引`,
+    },
+    {
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'lightrag/api/lightrag_server.py · lightrag/kg/shared_storage.py · lightrag/api/routers/graph_routes.py',
+      coreSymbols: 'workspace · shared_storage · LightRAG FastAPI Server',
+      mechanism:
+        '支持多进程 shared_storage 锁与 workspace 租户命名空间（隔离 PG 表前缀或 Neo4j Label），内置带图谱可视化的 FastAPI WebUI 与 Ollama 兼容接口。',
+      codeExcerpt: `# lightrag/lightrag.py
+rag = LightRAG(working_dir="./data", workspace="tenant_finance", graph_storage="Neo4JStorage")`,
     },
   ],
-  autogen: [
+  cognee: [
     {
-      subsystem: 'sandbox',
-      subsystemLabel: '沙箱隔离实现',
-      sourceFiles: 'python/packages/autogen-ext/src/autogen_ext/code_executors/',
-      coreSymbols: 'DockerCommandLineCodeExecutor · CodeExecutor.execute_code_blocks',
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'cognee/api/v1/cognify/cognify.py · cognee/modules/cognify/config.py',
+      coreSymbols: 'cognify · Task · DataPoint · extract_graph_and_summarize',
       mechanism:
-        'AutoGen 将代码执行抽象为统一异步接口 CodeExecutor.execute_code_blocks(code_blocks, cancellation_token)。DockerCommandLineCodeExecutor 初始化时拉起绑定工作目录的持久化隔离容器，并在每次接收到模型生成的 Markdown 代码块时通过 container.exec_run 在容器内沙箱隔离运行，超时或被 Token 取消时主动清理子进程。',
-      codeExcerpt: `# autogen_ext.code_executors.docker 核心执行契约
-async def execute_code_blocks(self, code_blocks: Sequence[CodeBlock], cancellation_token: CancellationToken):
-    # 将代码写入临时挂载脚本并在隔离 Docker 容器中执行
-    exit_code, output = await self._run_command_in_container(["python3", script_path], cancellation_token)
-    return CommandLineCodeResult(exit_code=exit_code, output=output)`,
+        'cognify() 编排任务 DAG：文档分类 → 分块 → Ontology 本体解析 → extract_graph_and_summarize（可选 GLiNER 本地加速）→ add_data_points 自动按 index_fields 双写图节点与向量。',
+      codeExcerpt: `# cognee/api/v1/cognify/cognify.py
+tasks = [
+    Task(classify_documents),
+    Task(extract_chunks_from_documents, chunker=chunker),
+    Task(extract_graph_and_summarize, ontology_adapter=ontology_resolver),
+    Task(add_data_points, task_config={"batch_size": 20}),
+]`,
     },
     {
-      subsystem: 'permissions',
-      subsystemLabel: '权限与熔断实现',
-      sourceFiles: 'python/packages/autogen-agentchat/src/autogen_agentchat/conditions/',
-      coreSymbols: 'TerminationCondition (| / & 组合子) · MaxMessageTermination · TokenUsageTermination',
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'cognee/infrastructure/databases/graph/neo4j_driver/adapter.py · cognee/infrastructure/databases/graph/neo4j_driver/deadlock_retry.py · cognee/infrastructure/databases/vector/pgvector/PGVectorAdapter.py · cognee/infrastructure/databases/graph/kuzu/adapter.py',
+      coreSymbols: 'Neo4jAdapter · retry_on_deadlock · PGVectorAdapter · KuzuAdapter',
       mechanism:
-        'autogen_agentchat 将终止策略设计为可进行布尔代数运算的组合式类（重载 __or__ 与 __and__ 运算符生成 _OrTerminationCondition / _AndTerminationCondition）。Team 每流转一条新消息均异步评估 termination_condition(delta_messages)，一旦命中消息上限、Token 额度或特定终止词立即中断群聊循环；UserProxyAgent 则负责在人类介入轮次阻塞等待输入。',
-      codeExcerpt: `# 组合式 TerminationCondition 运算符重载实现
-class TerminationCondition(ABC):
-    def __or__(self, other: "TerminationCondition") -> "TerminationCondition":
-        return OrTerminationCondition(self, other)
-# 用法: TextMentionTermination("APPROVE") | MaxMessageTermination(12) | TokenUsageTermination(50000)`,
+        '严格解耦 Relational（SQLite/PG）、Vector（LanceDB/PGVector/Qdrant）与 Graph（Kuzu/Neo4j/Neptune）三套适配器：生产 Neo4jAdapter 内置事务死锁指数退避重试，PGVectorAdapter 承接向量检索。',
+      codeExcerpt: `# cognee/infrastructure/databases/graph/neo4j_driver/deadlock_retry.py
+# 针对 Neo4j 并发合并相同实体节点时的 TransientError / Deadlock 自动退避重试
+@retry_on_neo4j_deadlock(max_retries=5, base_delay=0.1)
+async def add_edges(self, edges: list[tuple]): ...`,
     },
     {
-      subsystem: 'scheduling',
-      subsystemLabel: '调度与并发实现',
-      sourceFiles: 'python/packages/autogen-core/src/autogen_core/_single_threaded_agent_runtime.py',
-      coreSymbols: 'SingleThreadedAgentRuntime · _message_queue (asyncio.Queue) · SelectorGroupChatManager',
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'cognee/api/v1/search/search.py · cognee/infrastructure/databases/graph/bounded_neighborhood.py · cognee/modules/retrieval/chunks_retriever.py',
+      coreSymbols: 'SearchType · bounded_neighborhood · degree_seeds · TripletSearchContextProvider',
       mechanism:
-        'Core 层实现了完整的 Actor 运行时：SingleThreadedAgentRuntime 维护异步 FIFO _message_queue，send_message / publish_message 将信封入队，后台调度协程按订阅关系（TypeSubscription）反射路由至目标 RoutedAgent 的 @message_handler 协程。AgentChat 层在此 Actor 模型上构建了 RoundRobin、LLM 选人的 SelectorGroupChat 与双账本重规划的 MagenticOneGroupChat。',
-      codeExcerpt: `# autogen_core SingleThreadedAgentRuntime 消息派发核心
-async def _process_next_message(self) -> None:
-    envelope = await self._message_queue.get()
-    recipient = await self._get_agent(envelope.recipient) # 惰性实例化并缓存 Actor
-    response = await recipient.on_message(envelope.message, message_ctx)
-    if envelope.future: envelope.future.set_result(response)`,
+        '支持 10 余种 SearchType：先由向量/BM25/degree_seeds 命中种子节点，再通过 bounded_neighborhood 执行有界邻居展开防止稠密节点爆内存，最后交由 TripletSearch 或 GraphCompletion 生成结果。',
+      codeExcerpt: `# cognee/infrastructure/databases/graph/bounded_neighborhood.py
+# 限制最大跳数与每层扇出度，避免超级节点（如 "User"）拉取整张知识图谱
+subgraph = await get_bounded_neighborhood(
+    graph_engine, seed_ids=seeds, max_hops=2, max_neighbors_per_node=25
+)`,
     },
     {
-      subsystem: 'memory',
-      subsystemLabel: '记忆与压缩实现',
-      sourceFiles: 'autogen_core/model_context/ · autogen_agentchat/teams/_group_chat/_base_group_chat.py',
-      coreSymbols: 'save_state() / load_state() · Buffered/HeadAndTailChatCompletionContext · Memory.query',
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'cognee/api/v1/conflicts/routers/get_conflicts_router.py · cognee/modules/cognify/rollback.py',
+      coreSymbols: 'conflicts_router · cognify_rollback_handler · recovery.py',
       mechanism:
-        '每个 Agent 与 Team 均实现异步 save_state() / load_state() 方法：Team.save_state() 递归收集内部 Manager 账本状态与所有成员 Agent 的消息上下文打包为 JSON 字典；在 SingleThreadedAgentRuntime 中调用 runtime.save_state() 可一次性快照所有活跃 Actor。上下文裁剪由可插拔 ChatCompletionContext 实现，长期记忆遵循 Memory.update_context(model_context) 协议注入。',
-      codeExcerpt: `# 递归聚合 Team 与所有成员状态快照
-async def save_state(self) -> Mapping[str, Any]:
-    return {
-        "manager": await self._group_chat_manager.save_state(),
-        "participants": {name: await p.save_state() for name, p in self._participants.items()},
-    }`,
+        '提供独立 /conflicts API 暴露并审核图谱实体冲突；同时 cognify DAG 支持任务级异常回滚（cognify_rollback_handler）与断点状态恢复，保证入库管道一致性。',
+      codeExcerpt: `# cognee/modules/cognify/rollback.py
+async def cognify_rollback_handler(dataset_id: UUID, run_id: UUID):
+    # 当图写入或向量索引中途失败时，清理半成品 DataPoint 与状态锁`,
     },
     {
-      subsystem: 'multiagent',
-      subsystemLabel: '多智能体协作实现',
-      sourceFiles: 'autogen_agentchat/teams/_group_chat/ · autogen_ext/runtimes/grpc/',
-      coreSymbols: 'RoutedAgent · SelectorGroupChat · MagenticOneGroupChat · gRPC WorkerRuntime',
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'cognee/api/v1/memify/memify.py · cognee/modules/memify/run_memify_tasks.py · cognee/modules/memify/skill_improvement.py',
+      coreSymbols: 'memify · run_memify_tasks · skill_improvement',
       mechanism:
-        'Core 层通过 gRPC GrpcWorkerAgentRuntimeHost 支持 Python 与 .NET (C#) Agent 跨进程跨语言订阅同一主题总线协作；AgentChat 层的 SelectorGroupChatManager 在每轮结束后收集近期对话渲染候选发言者提示词，请求选人模型决策下一位参与者，而 MagenticOne 通过 TaskLedger + ProgressLedger 双账本检测停滞并动态重规划任务流。',
-      codeExcerpt: `# SelectorGroupChatManager 动态选人核心
-candidate_names = [p.name for p in self._participants]
-next_speaker = await self._select_speaker(thread_messages, candidate_names)
-await self.publish_message(GroupChatRequestPublish(), topic_id=TopicId(next_speaker, self._id.key))`,
+        'memify() 是 Cognee 独有的图谱“反刍增强”阶段：对已建好的知识图谱运行自定义提纯 Task，提取高层推理规则、压缩子图摘要并反馈更新记忆信用（memory_credit）。',
+      codeExcerpt: `# cognee/api/v1/memify/memify.py
+await memify(
+    extraction_tasks=[Task(extract_rules_from_subgraph)],
+    enrichment_tasks=[Task(add_data_points)],
+    dataset="engineering_kb"
+)`,
     },
     {
-      subsystem: 'tools',
-      subsystemLabel: '工具链与总线实现',
-      sourceFiles: 'autogen_core/tools/ · autogen_ext/tools/mcp/',
-      coreSymbols: 'FunctionTool · McpWorkbench · OpenTelemetry Tracing',
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'cognee/infrastructure/databases/dataset_database_handler/supported_dataset_database_handlers.py · cognee/api/v1/visualize/memory_provenance.py',
+      coreSymbols: 'DatasetDatabaseHandler · memory_provenance · recall_stream',
       mechanism:
-        'FunctionTool 自动从 Python 函数类型注解与 Docstring 提取 JSON Schema（支持 Pydantic 参数校验），McpWorkbench 管理与外部 MCP 服务器的会话并批量导出为标准工具列表；所有 Actor 投递、模型调用与工具执行原生接入 OpenTelemetry Span 追踪以供企业观测。',
-      codeExcerpt: `# autogen_ext.tools.mcp 挂载外部 MCP 工具集
-async with McpWorkbench(StdioServerParams(command="npx", args=["-y", "@modelcontextprotocol/server-filesystem"])) as wb:
-    tools = await wb.list_tools()
-    agent = AssistantAgent("coder", model_client=client, tools=tools)`,
+        '通过 DatasetDatabaseHandler 支持“共享库租户过滤”与“每数据集独立数据库实例（如每数据集独立 Kuzu/Neo4j 库）”双模式隔离；支持 SSE 流式召回与血缘追溯可视化。',
+      codeExcerpt: `# cognee/infrastructure/databases/dataset_database_handler/
+# 每个 Dataset 可绑定独立的图/向量库连接配置，实现物理级租户隔离`,
+    },
+  ],
+  graphiti: [
+    {
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'graphiti_core/graphiti.py · graphiti_core/utils/maintenance/combined_extraction.py · graphiti_core/utils/maintenance/dedup_helpers.py',
+      coreSymbols: 'Graphiti.add_episode · combined_extraction · dedup_helpers',
+      mechanism:
+        'add_episode() 从对话/文本/JSON Episode 提取实体与关系边并附带参考时间戳 reference_time，随后通过 MinHash/LSH + 余弦相似度 + LLM 消歧把新实体并入现有 EntityNode。',
+      codeExcerpt: `# graphiti_core/graphiti.py
+await graphiti.add_episode(
+    name="support_turn_42",
+    episode_body="用户告知：公司已从 MongoDB 全面迁移至 PostgreSQL pgvector",
+    source=EpisodeType.message,
+    reference_time=datetime.now(timezone.utc),
+    group_id="org_acme"
+)`,
+    },
+    {
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'graphiti_core/driver/neo4j_driver.py · graphiti_core/driver/falkordb_driver.py · graphiti_core/driver/driver.py',
+      coreSymbols: 'GraphDriver · Neo4jDriver · FalkorDriver · KuzuDriver',
+      mechanism:
+        '通过 GraphDriver 抽象屏蔽 Neo4j 5.26+、FalkorDB（Redis 图模块）、Amazon Neptune 与嵌入式 Kuzu；向量索引与 BM25 全文索引直接建在图库节点/边上，实现单图库多模检索。',
+      codeExcerpt: `# graphiti_core/driver/neo4j_driver.py
+# Neo4j 5.26+ 在同一图引擎内执行向量索引查询 + Lucene 全文 + Cypher 邻域扩展
+CALL db.index.vector.queryNodes('entity_name_embedding', $limit, $vec)
+YIELD node, score WHERE node.group_id IN $group_ids`,
+    },
+    {
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'graphiti_core/search/search.py · graphiti_core/search/search_config_recipes.py · graphiti_core/search/search_helpers.py',
+      coreSymbols: 'search · EDGE_HYBRID_SEARCH_RRF · node_distance_reranker · mmr',
+      mechanism:
+        '检索期完全零 LLM 调用！依据 search_config_recipes 配方并行执行 Cosine 向量、BM25 全文与 BFS 图扩散，再按 RRF、MMR 最大边际相关性、中心节点图跳数距离或 Cross-Encoder 精排。',
+      codeExcerpt: `# graphiti_core/search/search_config_recipes.py
+EDGE_HYBRID_SEARCH_RRF = SearchConfig(
+    edge_config=EdgeSearchConfig(
+        search_methods=[EdgeSearchMethod.cosine_similarity, EdgeSearchMethod.bm25],
+        reranker=EdgeReranker.rrf,
+    ),
+    limit=10,
+)`,
+    },
+    {
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'graphiti_core/utils/maintenance/edge_operations.py · graphiti_core/utils/maintenance/temporal_edge_utils.py · graphiti_core/edges.py',
+      coreSymbols: 'resolve_extracted_edges · _apply_temporal_invalidation · resolve_edge_contradictions',
+      mechanism:
+        '双时态核心引擎：每条 EntityEdge 携带 valid_at / invalid_at（事实有效窗口）与 created_at / expired_at（系统认知窗口）。检测到矛盾边时保留旧边并精确填充失效时间，绝不物理抹除历史。',
+      codeExcerpt: `# graphiti_core/utils/maintenance/edge_operations.py
+def _apply_temporal_invalidation(resolved_edge: EntityEdge, candidate: EntityEdge, now: datetime):
+    if resolved_edge.invalid_at and not resolved_edge.expired_at:
+        resolved_edge.expired_at = now
+    if resolved_edge.expired_at is None:
+        # 将被推翻的旧边失效时间钉在新事实生效时刻 valid_at
+        resolved_edge.invalid_at = candidate.valid_at
+        resolved_edge.expired_at = now`,
+    },
+    {
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'graphiti_core/utils/maintenance/community_operations.py · graphiti_core/nodes.py',
+      coreSymbols: 'build_communities · update_community · CommunityNode · SagaNode',
+      mechanism:
+        '通过标签传播聚落生成 CommunityNode 宏观社区摘要，同时利用 SagaNode 与 next_episode 边串联跨时间轴的完整对话情节，配合有效时间窗口过滤自然屏蔽历史过期事实。',
+      codeExcerpt: `# graphiti_core/utils/maintenance/community_operations.py
+async def build_communities(driver: GraphDriver, llm_client: LLMClient, group_ids: list[str]):
+    # 聚类高连通 EntityNode 生成高层 CommunityNode 摘要，加速全局主题提问`,
+    },
+    {
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'graphiti_core/search/search_filters.py · graphiti_core/graphiti.py',
+      coreSymbols: 'SearchFilters · ConcurrentIngestor · group_id · SagaNode',
+      mechanism:
+        '以 group_id 强制隔离全部节点与边；ConcurrentIngestor 保证不同会话并发入库的同时、同一 Saga 会话内维持严格时序链；SearchFilters 支持复杂时间与本体类型过滤。',
+      codeExcerpt: `# graphiti_core/search/search_filters.py
+SearchFilters(
+    node_labels=["Organization", "Database"],
+    valid_at=[[DateFilter(date=now, comparison_operator=ComparisonOperator.is_null)]]
+)`,
+    },
+  ],
+  letta: [
+    {
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'src/agent/memory-filesystem.ts · letta/services/block_manager.py',
+      coreSymbols: 'ensureMemoryFilesystemDirs · core_memory_replace · BlockManager',
+      mechanism:
+        '与旁路盲抽不同，Letta 将写入主动权交给 Agent 本体：Agent 通过修改 .letta/agents/{id}/memory/ 下的 Markdown 文件（或调用 V1 core_memory_replace/archival_memory_insert 工具）主动整理关键记忆。',
+      codeExcerpt: `// letta-code/src/agent/memory-filesystem.ts
+export const MEMORY_FS_ROOT = ".letta";
+export const MEMORY_SYSTEM_DIR = "system";
+// system/ 目录下文件作为常驻 Core Memory 直接编译进 System Prompt`,
+    },
+    {
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'src/agent/memory-git.ts · letta/orm/passage.py · letta/services/passage_manager.py',
+      coreSymbols: 'memory-git (Git MemFS) · ArchivalPassage (pgvector) · BlockManager',
+      mechanism:
+        '2026 双栈存储：Letta Code 端采用本地 Git 仓库管理的 Markdown MemFS；服务端（Letta Server / V1 Archive）采用 PostgreSQL + pgvector 持久化 Passage 向量、Block 块与 Agent 状态表。',
+      codeExcerpt: `# letta (archive) letta/orm/passage.py
+class ArchivalPassage(BasePassage):
+    __tablename__ = "archival_passages"
+    text: Mapped[str]
+    embedding: Mapped[Vector] = mapped_column(Vector(MAX_EMBEDDING_DIM))
+    agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))`,
+    },
+    {
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'src/agent/memory-filesystem.ts · letta/services/passage_manager.py',
+      coreSymbols: 'renderMemoryFilesystemTree · archival_memory_search · conversation_search',
+      mechanism:
+        'System/Core 记忆块以固定树形目录摘要（renderMemoryFilesystemTree）零检索直注 System Prompt；海量历史则由 Agent 按需调用 grep/read 或 pgvector archival_memory_search 分页拉取。',
+      codeExcerpt: `// letta-code/src/agent/memory-filesystem.ts
+export function renderMemoryFilesystemTree(
+  memoryDir: string,
+  options?: MemoryTreeRenderOptions // 受 maxLines / maxChars 严格预算限制
+): string`,
+    },
+    {
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'src/agent/memory-conflict-repair.ts · src/agent/memory-git.ts · src/agent/memory-constraints-audit.ts',
+      coreSymbols: 'memory-conflict-repair · memory-constraints-audit · pre-commit hook',
+      mechanism:
+        'MemFS 将每次记忆编辑转化为 Git Commit，天然保留可回滚的历史 diff；多端同步发生 Git Merge 冲突时由 memory-conflict-repair.ts 自动调度修复，并由 pre-commit hook 拦截违规结构破坏。',
+      codeExcerpt: `// letta-code/src/agent/memory-git.ts & memory-conflict-repair.ts
+// 带 config-lock 与重试机制的 Git 同步，冲突时拉起结构化修复避免记忆丢失`,
+    },
+    {
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'src/agent/context.ts · src/agent/max-context.ts',
+      coreSymbols: 'max-context compaction · memory-constraints',
+      mechanism:
+        '当对话逼近 max-context 窗口阈值时，触发上下文压缩与反思提示，引导 Agent 把长对话中有价值的规律固化写入 system/ 或主题记忆 Markdown 文件中。',
+      codeExcerpt: `// letta-code/src/agent/max-context.ts
+// 监测 token 占用触发压缩，提醒 Agent 将临时会话结论持久化至 MemFS`,
+    },
+    {
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'src/agent/memory-auth.ts · src/agent/attached-repository-git-sync.ts',
+      coreSymbols: 'getScopedMemoryFilesystemRoot · Shared Blocks · Git Sync',
+      mechanism:
+        '按 agent_id 与项目仓库路径隔离 MemFS 根目录，同时支持多 Agent 挂载共享 Memory Block 或通过 attached-repository-git-sync 跨设备、跨团队同步技能与项目记忆。',
+      codeExcerpt: `// letta-code/src/agent/memory-filesystem.ts
+export function getScopedMemoryFilesystemRoot(agentId: string, scopeKey?: string): string`,
+    },
+  ],
+  memos: [
+    {
+      subsystem: 'extraction',
+      subsystemLabel: '写入抽取管线',
+      sourceFiles: 'src/memos/mem_scheduler/general_scheduler.py · src/memos/memories/textual/prefer_text_memory/extractor.py',
+      coreSymbols: 'GeneralScheduler · TreeTextMemory.extract · PreferenceExtractor',
+      mechanism:
+        'MOSCore.chat() 同步响应对话同时向 MemScheduler 投递消息任务，由后台线程池异步抽取 TreeTextMemory 节点与用户偏好（Preference），对前端交互零阻塞。',
+      codeExcerpt: `# src/memos/mem_os/core.py
+self._register_chat_history(query, response, user_id=target_user_id)
+if self.mem_scheduler_on():
+    self.mem_scheduler.submit_messages(user_id=target_user_id, cube_id=cube_id, messages=turn)`,
+    },
+    {
+      subsystem: 'storage_engine',
+      subsystemLabel: '存储引擎 (PG/Neo4j)',
+      sourceFiles: 'src/memos/graph_dbs/neo4j.py · src/memos/graph_dbs/postgres.py · src/memos/vec_dbs/qdrant.py',
+      coreSymbols: 'Neo4jGraphDB · PostgresGraphDB · QdrantVecDB',
+      mechanism:
+        'graph_dbs/factory.py 同时支持 Neo4j、PolarDB 与 PostgreSQL（PostgresGraphDB），承载树形文本记忆层级边；vec_dbs/factory.py 对接 Qdrant/Milvus，并支持本地 OpenClaw SQLite 插件模式。',
+      codeExcerpt: `# src/memos/graph_dbs/postgres.py
+class PostgresGraphDB(BaseGraphDB):
+    def add_nodes_batch(self, nodes: list[dict[str, Any]], user_name: str) -> None: ...
+    def remove_oldest_memory(self, memory_type: str, keep_latest: int, user_name: str): ...`,
+    },
+    {
+      subsystem: 'retrieval',
+      subsystemLabel: '检索与重排融合',
+      sourceFiles: 'src/memos/memories/textual/tree_text_memory/retrieve/searcher.py · src/memos/memories/textual/tree.py · apps/memos-local-openclaw/src/recall/engine.ts',
+      coreSymbols: 'Searcher · TaskGoalParser · TreeTextMemory.get_relevant_subgraph · rrf/mmr/recency',
+      mechanism:
+        'TaskGoalParser 先解析任务目标，再由 Searcher 并行召回 Qdrant 向量、BM25、Neo4j/PG 图谱子树（get_relevant_subgraph）与互联网检索，经 Reranker/Reasoner 融合；本地 TS 版内置 RRF+MMR+Recency。',
+      codeExcerpt: `# src/memos/memories/textual/tree.py
+def search(self, query: str, top_k: int, info: dict | None = None, mode: str = "fast", user_name: str | None = None):
+    # mode="fine" 激活 TaskGoalParser + 图谱多跳子图扩展 + Reasoner 精排`,
+    },
+    {
+      subsystem: 'temporal_conflict',
+      subsystemLabel: '冲突与时序演进',
+      sourceFiles: 'src/memos/memories/textual/tree_text_memory/organize/reorganizer.py · src/memos/memories/textual/tree_text_memory/organize/relation_reason_detector.py',
+      coreSymbols: 'Reorganizer · relation_reason_detector · remove_oldest_memory',
+      mechanism:
+        '后台 Reorganizer 周期性扫描树形记忆节点，检测冲突陈述、合并冗余树枝并由 relation_reason_detector 自动补全跨节点因果/推理边；超限节点触发最老记忆淘汰。',
+      codeExcerpt: `# src/memos/memories/textual/tree_text_memory/organize/reorganizer.py
+# 后台线程持续重组局部簇，去重冲突节点并补全推理关联边`,
+    },
+    {
+      subsystem: 'consolidation',
+      subsystemLabel: '异步巩固与衰减',
+      sourceFiles: 'src/memos/memories/activation/kv.py · src/memos/memories/parametric/lora.py · src/memos/mem_scheduler/memory_manage_modules/activation_memory_manager.py',
+      coreSymbols: 'KVCacheMemory.from_textual_memory · LoRAParametricMemory · ActivationMemoryManager',
+      mechanism:
+        'MemOS 最独特的多基质巩固机制：ActivationMemoryManager 将高频稳定的文本记忆预计算转换为 KV Cache（from_textual_memory / vLLMKV），甚至进一步微调固化为 LoRA 权重参数。',
+      codeExcerpt: `# src/memos/memories/activation/kv.py
+class KVCacheMemory(BaseActMemory):
+    def from_textual_memory(self, mem: TextualMemoryItem) -> KVCacheItem:
+        # 将稳定文本记忆预先前向传播缓存为 DynamicCache KV 张量，免去推理重复计算`,
+    },
+    {
+      subsystem: 'sdk_api',
+      subsystemLabel: '隔离与服务接口',
+      sourceFiles: 'src/memos/mem_os/core.py · src/memos/mem_cube/general.py · src/memos/api/mcp_serve.py',
+      coreSymbols: 'MOSCore · GeneralMemCube · _validate_cube_access · mcp_serve',
+      mechanism:
+        '以 MemCube 为可插拔隔离与迁移容器，MOSCore 通过 _validate_cube_access(user_id, cube_id) 严格鉴权，支持多 Agent 挂载共享 Cube，并暴露 FastAPI 与 MCP Server。',
+      codeExcerpt: `# src/memos/mem_os/core.py
+def register_mem_cube(self, mem_cube_name_or_path: str, mem_cube_id: str | None = None, user_id: str | None = None):
+    # 动态挂载/卸载独立 MemCube 记忆容器，支持多智能体共享或隔离`,
     },
   ],
 };
@@ -778,3 +660,4 @@ async with McpWorkbench(StdioServerParams(command="npx", args=["-y", "@modelcont
 export function getCodeImplementations(frameworkId: string): CodeImplementationDetail[] {
   return CODE_IMPLEMENTATIONS[frameworkId] ?? [];
 }
+

@@ -1,0 +1,352 @@
+import type { DiagramSpec } from '../diagrams';
+
+export const AGENT_SUBSYSTEM_DIAGRAMS: Record<string, DiagramSpec> = {
+  sandbox: {
+    id: 'agent-sub-sandbox',
+    title: '图 1：Agent 四级执行沙箱与隔离深度光谱图',
+    caption:
+      '现代 Agent 框架按隔离粒度形成四级架构：从最轻量的进程内策略/Ignore 校验，到 OS 内核级（Bubblewrap/Landlock/Seatbelt）、Git Worktree 写时分支隔离，直到 Docker/K8s MicroVM 远程容器沙箱。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-host', x: 16, y: 16, w: 452, h: 256, label: '本地轻量 / OS 内核沙箱路线（低启动开销）', tone: 'blue' },
+      { id: 'ag-remote', x: 492, y: 16, w: 452, h: 256, label: '强环境与文件系统隔离路线（生产高危执行）', tone: 'forest' },
+    ],
+    nodes: [
+      { id: 'sb-policy', x: 36, y: 56, w: 196, h: 74, title: 'L1: 规则与路径防护', sublines: ['ClineIgnore / Trust', 'Zero-Overhead Precheck'], tone: 'default' },
+      { id: 'sb-os', x: 254, y: 56, w: 196, h: 74, title: 'L2: OS 内核沙箱', sublines: ['Linux bwrap+Seccomp', 'macOS Seatbelt / ACL'], tone: 'primary' },
+      { id: 'sb-git', x: 36, y: 170, w: 414, h: 78, title: 'L2.5: Git Worktree / Shadow Git Checkpoint', sublines: ['OpenCode Worktree · Cline Shadow Commit', '代码改动全量隔离且支持一键回滚'], tone: 'terracotta' },
+      { id: 'sb-docker', x: 512, y: 56, w: 198, h: 74, title: 'L3: Docker / Apptainer', sublines: ['OpenHands Workspace', '完整 Rootfs + 网络策略'], tone: 'forest' },
+      { id: 'sb-cloud', x: 730, y: 56, w: 196, h: 74, title: 'L4: K8s AgentSandbox', sublines: ['SandboxWarmPool', '云原生多租户热池调度'], tone: 'dark' },
+      { id: 'sb-exec', x: 512, y: 170, w: 414, h: 78, title: '高危指令升级与逃逸阻断（Escalation Guard）', sublines: ['DSH EscalationError · Codex DirectSandboxCommand', '越界访问自动阻断或触发人工升级授权'], tone: 'warn' },
+    ],
+    edges: [
+      { from: 'sb-policy', to: 'sb-os', fromSide: 'right', toSide: 'left', label: '规则放行', tone: 'primary' },
+      { from: 'sb-os', to: 'sb-git', fromSide: 'bottom', toSide: 'top', label: '目录绑定', tone: 'terracotta', route: 'ortho-vh' },
+      { from: 'sb-docker', to: 'sb-cloud', fromSide: 'right', toSide: 'left', label: '弹性扩容', tone: 'dark' },
+      { from: 'sb-os', to: 'sb-exec', fromSide: 'right', toSide: 'left', label: '越界拦截', dashed: true, tone: 'warn', route: 'ortho-hv' },
+      { from: 'sb-docker', to: 'sb-exec', fromSide: 'bottom', toSide: 'top', label: '纵深防御', tone: 'forest', route: 'ortho-vh' },
+    ],
+  },
+  permission: {
+    id: 'agent-sub-permission',
+    title: '图 2：Agent 工具调用多层权限判定与人工审批流',
+    caption:
+      '主流 Agent 已淘汰“全自动执行或每次弹窗”二元模式，转而结合静态前缀规则（ExecPolicy）、LLM/规则安全分析器、预设矩阵与异步中断（HITL）形成分层门控。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-perm-in', x: 16, y: 18, w: 928, h: 120, label: '在线工具调用准入管线（Tool Call Gatekeeper）', tone: 'blue' },
+      { id: 'ag-perm-hitl', x: 16, y: 158, w: 928, h: 114, label: '高危拦截、人工授权与策略记忆回写', tone: 'terracotta' },
+    ],
+    nodes: [
+      { id: 'pm-call', x: 36, y: 54, w: 184, h: 66, title: '1. 模型发起 ToolCall', sublines: ['Bash / Write / MCP', '提取参数与目标路径'], tone: 'default' },
+      { id: 'pm-static', x: 266, y: 54, w: 198, h: 66, title: '2. 静态策略与 AST 检查', sublines: ['ExecPolicy · PolicyRails', 'Shell AST 解析防注入'], tone: 'primary' },
+      { id: 'pm-risk', x: 510, y: 54, w: 196, h: 66, title: '3. 动态风险分级评估', sublines: ['PermissionJudge', 'LOW / MEDIUM / HIGH'], tone: 'forest' },
+      { id: 'pm-exec', x: 752, y: 54, w: 174, h: 66, title: '4. 沙箱受控执行', sublines: ['AutoApprove / Pass', '注入沙箱策略执行'], tone: 'dark' },
+      { id: 'pm-hitl', x: 266, y: 188, w: 230, h: 66, title: '人工交互审批中断 (HITL)', sublines: ['LangGraph interrupt()', 'TUI / IDE 弹窗确认'], tone: 'warn' },
+      { id: 'pm-save', x: 556, y: 188, w: 244, h: 66, title: '持久化规则修订与记忆', sublines: ['PermissionPolicy · SavedSQL', 'AllowAlways / ExecPolicyAmend'], tone: 'terracotta' },
+    ],
+    edges: [
+      { from: 'pm-call', to: 'pm-static', fromSide: 'right', toSide: 'left', label: '语法扫描', tone: 'primary' },
+      { from: 'pm-static', to: 'pm-risk', fromSide: 'right', toSide: 'left', label: '安全分级', tone: 'forest' },
+      { from: 'pm-risk', to: 'pm-exec', fromSide: 'right', toSide: 'left', label: '低风险直通', tone: 'dark' },
+      { from: 'pm-risk', to: 'pm-hitl', fromSide: 'bottom', toSide: 'top', label: '高危挂起', tone: 'warn', route: 'ortho-vh' },
+      { from: 'pm-hitl', to: 'pm-save', fromSide: 'right', toSide: 'left', label: '授权并记住', tone: 'terracotta' },
+      { from: 'pm-save', to: 'pm-exec', fromSide: 'top', toSide: 'bottom', label: '恢复执行', dashed: true, tone: 'primary', route: 'ortho-vh' },
+    ],
+  },
+  scheduling: {
+    id: 'agent-sub-scheduling',
+    title: '图 3：Agent 任务调度、Superstep 状态机与后台 Cron 机制',
+    caption:
+      '对比两大调度范式：CLI Harness（OpenCode/DSH/Pi）侧重工具并发执行、Inbox 队列打断与定时调度；Pregel 状态图引擎（LangGraph）通过 BSP Superstep 与 Checkpoint 实现持久化断点恢复。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-sched-loop', x: 16, y: 18, w: 928, h: 254, label: 'ReAct 循环调度 vs Pregel BSP 确定性调度', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'sc-in', x: 36, y: 60, w: 186, h: 68, title: 'Inbox / Cron / 触发器', sublines: ['DSH Schedule · Goose Cron', 'Steering 实时插队队列'], tone: 'default' },
+      { id: 'sc-plan', x: 274, y: 60, w: 204, h: 68, title: '主循环与并发派发器', sublines: ['PregelLoop / agentLoop', 'ParallelExecutor 并行工具'], tone: 'primary' },
+      { id: 'sc-retry', x: 530, y: 60, w: 196, h: 68, title: '退避重试与超时保护', sublines: ['_retry.py · ModelRetry', '限流恢复与熔断控制'], tone: 'terracotta' },
+      { id: 'sc-ckpt', x: 774, y: 60, w: 152, h: 68, title: 'Checkpoint 落盘', sublines: ['PG / SQLite 快照', 'Time-Travel 回溯'], tone: 'forest' },
+      { id: 'sc-bg', x: 274, y: 182, w: 310, h: 70, title: '后台任务与多会话投影恢复', sublines: ['OpenCode JobRecovery · DSH ArchivedGate', '断线重连后无损续跑未完任务'], tone: 'dark' },
+    ],
+    edges: [
+      { from: 'sc-in', to: 'sc-plan', fromSide: 'right', toSide: 'left', label: '消费队列', tone: 'primary' },
+      { from: 'sc-plan', to: 'sc-retry', fromSide: 'right', toSide: 'left', label: '并行执行', tone: 'terracotta' },
+      { from: 'sc-retry', to: 'sc-ckpt', fromSide: 'right', toSide: 'left', label: '提交步状态', tone: 'forest' },
+      { from: 'sc-plan', to: 'sc-bg', fromSide: 'bottom', toSide: 'top', label: '异步挂起', dashed: true, tone: 'dark', route: 'ortho-vh' },
+      { from: 'sc-ckpt', to: 'sc-bg', fromSide: 'bottom', toSide: 'right', label: '恢复检查点', dashed: true, tone: 'forest', route: 'ortho-vh' },
+    ],
+  },
+  memory: {
+    id: 'agent-sub-memory',
+    title: '图 4：Agent 上下文压缩（Compaction）与会话记忆管理流',
+    caption:
+      '面对长程编码动辄 200k+ Token 历史，Agent 框架普遍采用“项目规范静态注入（AGENTS.md）+ 工具结果裁剪（Tool Pruner）+ 阈值触发滚动摘要（Condenser/Compaction）+ 树形分支会话”。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-mem-ctx', x: 16, y: 18, w: 928, h: 254, label: '运行时上下文窗口治理与持久化检索闭环', tone: 'forest' },
+    ],
+    nodes: [
+      { id: 'mm-inst', x: 36, y: 58, w: 194, h: 68, title: '1. 项目与规则发现', sublines: ['AGENTS.md · .clinerules', '按需条件注入上下文'], tone: 'primary' },
+      { id: 'mm-prune', x: 278, y: 58, w: 204, h: 68, title: '2. 冗余输出与图片卸载', sublines: ['DSH Pruner · ImageOffload', '保留近轮完整结果'], tone: 'default' },
+      { id: 'mm-compact', x: 530, y: 58, w: 204, h: 68, title: '3. 阈值压缩与 Condenser', sublines: ['OpenHands Condenser', 'Codex Compact · Pi Branch'], tone: 'terracotta' },
+      { id: 'mm-store', x: 774, y: 58, w: 152, h: 68, title: '4. 持久会话与 Store', sublines: ['JSONL Tree / SQLite', 'PGVector Store 检索'], tone: 'dark' },
+      { id: 'mm-recall', x: 256, y: 184, w: 496, h: 68, title: '跨会话召回（ChatRecall / FileContextTracker / Checkpoint）', sublines: ['Goose ChatRecall · Pi /tree 分支回溯 · OpenCode ContextSnapshot', '避免盲目全量塞入 Prompt，实现精确局部上下文复原'], tone: 'forest' },
+    ],
+    edges: [
+      { from: 'mm-inst', to: 'mm-prune', fromSide: 'right', toSide: 'left', label: '装配消息', tone: 'primary' },
+      { from: 'mm-prune', to: 'mm-compact', fromSide: 'right', toSide: 'left', label: '接近窗口上限', tone: 'terracotta' },
+      { from: 'mm-compact', to: 'mm-store', fromSide: 'right', toSide: 'left', label: '写入检查点', tone: 'dark' },
+      { from: 'mm-store', to: 'mm-recall', fromSide: 'bottom', toSide: 'right', label: '按需检索', dashed: true, tone: 'forest', route: 'ortho-vh' },
+      { from: 'mm-recall', to: 'mm-inst', fromSide: 'left', toSide: 'bottom', label: '增量补充', dashed: true, tone: 'primary', route: 'ortho-hv' },
+    ],
+  },
+  multi_agent: {
+    id: 'agent-sub-multiagent',
+    title: '图 5：多智能体协作拓扑与子代理隔离机制对比图',
+    caption:
+      '业界多智能体协作演化出四种核心拓扑：进程内 Fork 共享上下文（DSH）、隔离子线程与邮箱通信（Codex）、工具化 Delegate 派发（OpenHands/Goose）以及 Pregel Send() 动态 Map-Reduce 扇出（LangGraph）。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-ma-top', x: 16, y: 18, w: 928, h: 254, label: 'Supervisor 主代理 → 异构子代理委派与结果聚合机制', tone: 'terracotta' },
+    ],
+    nodes: [
+      { id: 'ma-root', x: 36, y: 108, w: 190, h: 74, title: '主控 Agent / Root', sublines: ['任务拆解与预算管控', 'max_depth 深度熔断'], tone: 'dark' },
+      { id: 'ma-fork', x: 294, y: 46, w: 214, h: 66, title: '进程内 Fork / Spawn 子代理', sublines: ['DSH Subagent · Codex Spawn', '独立 Inbox 与权限继承'], tone: 'primary' },
+      { id: 'ma-delegate', x: 294, y: 132, w: 214, h: 66, title: 'DelegateTool / Summon 工具化', sublines: ['OpenHands Delegate · Goose', '同步/异步独立 Workspace'], tone: 'terracotta' },
+      { id: 'ma-team', x: 294, y: 214, w: 214, h: 48, title: 'LangGraph Send() + Team', sublines: ['动态扇出 Subgraph / Journal'], tone: 'forest' },
+      { id: 'ma-merge', x: 586, y: 108, w: 336, h: 74, title: '结构化结果回传与状态合并（Join & Handoff）', sublines: ['OpenCode SubagentReport · Codex Mailbox Delivery', '自动清洗中间噪声，仅向主代理呈报结论与 Patch'], tone: 'default' },
+    ],
+    edges: [
+      { from: 'ma-root', to: 'ma-fork', fromSide: 'right', toSide: 'left', label: 'Fork 委派', tone: 'primary', route: 'ortho-hv' },
+      { from: 'ma-root', to: 'ma-delegate', fromSide: 'right', toSide: 'left', label: 'Tool 派发', tone: 'terracotta' },
+      { from: 'ma-root', to: 'ma-team', fromSide: 'right', toSide: 'left', label: 'Send 扇出', tone: 'forest', route: 'ortho-hv' },
+      { from: 'ma-fork', to: 'ma-merge', fromSide: 'right', toSide: 'left', label: 'Report 回传', tone: 'primary', route: 'ortho-hv' },
+      { from: 'ma-delegate', to: 'ma-merge', fromSide: 'right', toSide: 'left', label: 'Observation', tone: 'terracotta' },
+      { from: 'ma-team', to: 'ma-merge', fromSide: 'right', toSide: 'left', label: 'Reducer 归约', tone: 'forest', route: 'ortho-hv' },
+    ],
+  },
+  extensibility: {
+    id: 'agent-sub-extensibility',
+    title: '图 6：Agent 框架扩展架构：插件总线（Cordis）vs 极简 Hooks vs MCP',
+    caption:
+      '核心生态分化体现在扩展协议层：DSH 采用 Cordis 控制反转插件容器（一切皆插件）；Pi 主张无黑盒的 TypeScript 扩展钩子；Goose 与 Cline/OpenCode 则以 MCP + Skills + ACP 为标准边界。',
+    width: 960,
+    height: 290,
+    groups: [
+      { id: 'ag-ext-bus', x: 16, y: 18, w: 928, h: 254, label: '三类主流可扩展架构与协议连接层', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'ex-cordis', x: 38, y: 58, w: 274, h: 76, title: '微内核 IOC 插件架构（DSH / Cordis）', sublines: ['ctx.inject 依赖注入与生命周期热插拔', 'UI / 模型 / 沙箱 / 调度全由插件装配'], tone: 'primary' },
+      { id: 'ex-hook', x: 344, y: 58, w: 274, h: 76, title: 'TS Hooks 与事件流（Pi / OpenCode）', sublines: ['beforeAgentStart · bashSpawnHook', 'jiti 运行时零构建加载自定义脚本'], tone: 'terracotta' },
+      { id: 'ex-mcp', x: 650, y: 58, w: 274, h: 76, title: 'MCP + ACP 协议（Goose / Cline）', sublines: ['ExtensionManager 托管外部 MCP Server', 'ACP 协议跨编辑器与服务端互通'], tone: 'forest' },
+      { id: 'ex-runtime', x: 160, y: 184, w: 640, h: 68, title: '统一工具注册表与安全沙箱执行边界（ToolRegistry + SandboxBoundary）', sublines: ['无论插件来自 Cordis、TS Extension 还是远程 MCP，最终统一收敛为强 Schema Tool + 权限审批拦截'], tone: 'dark' },
+    ],
+    edges: [
+      { from: 'ex-cordis', to: 'ex-runtime', fromSide: 'bottom', toSide: 'top', label: '插件服务注册', tone: 'primary', route: 'ortho-vh' },
+      { from: 'ex-hook', to: 'ex-runtime', fromSide: 'bottom', toSide: 'top', label: '拦截器包装', tone: 'terracotta' },
+      { from: 'ex-mcp', to: 'ex-runtime', fromSide: 'bottom', toSide: 'top', label: 'MCP 工具发现', tone: 'forest', route: 'ortho-vh' },
+    ],
+  },
+};
+
+export const AGENT_FLOW_DIAGRAMS: Record<string, DiagramSpec> = {
+  opencode: {
+    id: 'agent-fw-opencode',
+    title: 'OpenCode 运行时控制流：Client/Server + Effect 状态机 + Git Worktree 隔离',
+    caption: '对应源码 packages/core/src/permission/policy.ts、worktree.ts 与 session/compaction.ts：以 Effect 驱动 SQLite 持久化会话，配合 Build/Plan 双模式与 Git Worktree 实现多分支并行开发。',
+    width: 920,
+    height: 270,
+    groups: [
+      { id: 'g-oc', x: 16, y: 16, w: 888, h: 238, label: 'OpenCode Server (Effect + Drizzle SQLite + Client/Server RPC)', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'oc-ui', x: 34, y: 66, w: 170, h: 66, title: 'TUI / Desktop Client', sublines: ['Tab 切换 Build/Plan', '多端并发连接 Server'], tone: 'default' },
+      { id: 'oc-perm', x: 256, y: 66, w: 188, h: 66, title: 'PermissionPolicy 网关', sublines: ['ShellPermissions AST 校验', 'rule 匹配与 Saved 策略'], tone: 'primary' },
+      { id: 'oc-wt', x: 496, y: 66, w: 188, h: 66, title: 'Git Worktree + PTY', sublines: ['worktree/strategies.ts', '每会话独立目录与分支'], tone: 'forest' },
+      { id: 'oc-comp', x: 734, y: 66, w: 152, h: 66, title: '后台压缩与恢复', sublines: ['SessionCompaction', 'JobRecovery 断点恢复'], tone: 'dark' },
+      { id: 'oc-lsp', x: 256, y: 174, w: 428, h: 58, title: '自动 LSP 诊断 + MCP 客户端 + 后台 SubagentReport 聚合', sublines: ['LSP 实时捕获编译报错闭环 · AutomationShell 支持定时/事件驱动'], tone: 'terracotta' },
+    ],
+    edges: [
+      { from: 'oc-ui', to: 'oc-perm', fromSide: 'right', toSide: 'left', label: 'RPC 请求', tone: 'primary' },
+      { from: 'oc-perm', to: 'oc-wt', fromSide: 'right', toSide: 'left', label: '授权放行', tone: 'forest' },
+      { from: 'oc-wt', to: 'oc-comp', fromSide: 'right', toSide: 'left', label: '落盘事件', tone: 'dark' },
+      { from: 'oc-wt', to: 'oc-lsp', fromSide: 'bottom', toSide: 'top', label: '代码变更检查', tone: 'terracotta' },
+      { from: 'oc-lsp', to: 'oc-ui', fromSide: 'left', toSide: 'bottom', label: '诊断回流', dashed: true, tone: 'primary', route: 'ortho-hv' },
+    ],
+  },
+  dsh: {
+    id: 'agent-fw-dsh',
+    title: 'DSH (DeepSeek Harness) 架构流：Cordis 全插件总线 + OS 沙箱 + 进程内 Subagent',
+    caption: '对应源码 packages/core/agent-loop、packages/sandbox/sandbox-local 与 packages/schedule/schedule：无硬编码核心逻辑，基于 Cordis 装配 ReactLoopAgent、本地沙箱、权限预设、定时调度与 AgentTeam。',
+    width: 920,
+    height: 270,
+    groups: [
+      { id: 'g-dsh', x: 16, y: 16, w: 888, h: 238, label: 'Cordis 微内核插件容器（Everything is a Plugin）', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'dsh-loop', x: 34, y: 66, w: 190, h: 66, title: 'ReactLoopAgent + Inbox', sublines: ['agent-loop/src/agent.ts', 'Durable Inbox 消息驱动'], tone: 'primary' },
+      { id: 'dsh-perm', x: 274, y: 66, w: 186, h: 66, title: 'PermissionPresets', sublines: ['分级权限矩阵与 Escalation', 'bash-sandbox 安全包装'], tone: 'terracotta' },
+      { id: 'dsh-sb', x: 510, y: 66, w: 188, h: 66, title: 'SandboxLocal 沙箱', sublines: ['bwrap / Landlock / Seatbelt', 'Windows ACL 原生隔离'], tone: 'forest' },
+      { id: 'dsh-sub', x: 744, y: 66, w: 142, h: 66, title: 'Subagent & Team', sublines: ['Fork / Spawn / ACP', 'max_depth 深度受控'], tone: 'dark' },
+      { id: 'dsh-comp', x: 274, y: 174, w: 424, h: 58, title: 'ToolResultPruner + ImageOffload + Cron Schedule', sublines: ['tool-result-pruner 裁剪大输出 · schedule 模块原生定时批处理'], tone: 'default' },
+    ],
+    edges: [
+      { from: 'dsh-loop', to: 'dsh-perm', fromSide: 'right', toSide: 'left', label: '权限预检', tone: 'terracotta' },
+      { from: 'dsh-perm', to: 'dsh-sb', fromSide: 'right', toSide: 'left', label: 'OS 沙箱', tone: 'forest' },
+      { from: 'dsh-sb', to: 'dsh-sub', fromSide: 'right', toSide: 'left', label: '团队协作', tone: 'dark' },
+      { from: 'dsh-loop', to: 'dsh-comp', fromSide: 'bottom', toSide: 'left', label: '上下文裁剪', tone: 'primary', route: 'ortho-vh' },
+      { from: 'dsh-comp', to: 'dsh-sub', fromSide: 'right', toSide: 'bottom', label: 'Fork 检查点', dashed: true, tone: 'forest', route: 'ortho-hv' },
+    ],
+  },
+  pi: {
+    id: 'agent-fw-pi',
+    title: 'Pi (earendil-works/pi) 极简控制流：Anti-Framework 原始原语 + TS 扩展 + JSONL 树',
+    caption: '对应源码 packages/agent/src/agent-loop.ts 与 packages/coding-agent/src/core/session-manager.ts：仅内置 read/write/edit/bash 四大基础工具，把权限、规划、子代理全部下放给可热加载的 TS Extension Hooks。',
+    width: 920,
+    height: 260,
+    groups: [
+      { id: 'g-pi', x: 16, y: 16, w: 888, h: 228, label: 'Pi Composable Toolkit（pi-ai · pi-agent-core · pi-coding-agent · pi-tui）', tone: 'terracotta' },
+    ],
+    nodes: [
+      { id: 'pi-core', x: 34, y: 68, w: 196, h: 66, title: 'pi-agent-core 循环', sublines: ['agentLoop() 事件流', '支持 Steering 实时插队'], tone: 'primary' },
+      { id: 'pi-ext', x: 278, y: 68, w: 204, h: 66, title: 'ExtensionRunner Hooks', sublines: ['jiti 免编译加载 TS 插件', 'bashSpawnHook 拦截危险命令'], tone: 'terracotta' },
+      { id: 'pi-tool', x: 530, y: 68, w: 176, h: 66, title: '四大极简原子工具', sublines: ['read / write / edit / bash', 'BashExecutor + Trust 校验'], tone: 'forest' },
+      { id: 'pi-sess', x: 752, y: 68, w: 136, h: 66, title: 'JSONL 树形会话', sublines: ['/fork · /tree 分支', '分支摘要 Compaction'], tone: 'dark' },
+      { id: 'pi-ai', x: 278, y: 170, w: 428, h: 56, title: 'pi-ai 统一多模型路由 + QuickJS WASM / SandboxEnv', sublines: ['无内置隐式规划或黑盒 Subagent，上下文完全由开发者透明掌控'], tone: 'default' },
+    ],
+    edges: [
+      { from: 'pi-core', to: 'pi-ext', fromSide: 'right', toSide: 'left', label: '触发 Hook', tone: 'terracotta' },
+      { from: 'pi-ext', to: 'pi-tool', fromSide: 'right', toSide: 'left', label: '放行执行', tone: 'forest' },
+      { from: 'pi-tool', to: 'pi-sess', fromSide: 'right', toSide: 'left', label: '追加节点', tone: 'dark' },
+      { from: 'pi-core', to: 'pi-ai', fromSide: 'bottom', toSide: 'left', label: '流式调用', tone: 'primary', route: 'ortho-vh' },
+      { from: 'pi-sess', to: 'pi-ai', fromSide: 'bottom', toSide: 'right', label: '上下文截断重放', dashed: true, tone: 'terracotta', route: 'ortho-vh' },
+    ],
+  },
+  codex: {
+    id: 'agent-fw-codex',
+    title: 'OpenAI Codex CLI (Rust) 架构流：ExecPolicy 规则 + 内核级沙箱 + 多代理 Mailbox',
+    caption: '对应源码 codex-rs/linux-sandbox/src/bwrap.rs、execpolicy-rules/src/policy.rs 与 core/src/agent/control/spawn.rs：纯 Rust 构建零运行时依赖的 OS 沙箱、前缀规则持久化审批与异步子代理协作。',
+    width: 920,
+    height: 270,
+    groups: [
+      { id: 'g-cdx', x: 16, y: 16, w: 888, h: 238, label: 'codex-rs Rust 高性能核心（Linux bwrap+Seccomp / macOS Seatbelt / ExecPolicy）', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'cdx-turn', x: 34, y: 66, w: 184, h: 66, title: 'Turn Admission & Loop', sublines: ['turn_processor.rs', '支持异步 Interrupt 中断'], tone: 'primary' },
+      { id: 'cdx-pol', x: 268, y: 66, w: 196, h: 66, title: 'ExecPolicy 前缀规则', sublines: ['RequirementsExecPolicy', '拒绝高危命令 / 自动修订'], tone: 'terracotta' },
+      { id: 'cdx-sb', x: 514, y: 66, w: 186, h: 66, title: '内核级沙箱执行层', sublines: ['bwrap + seccomp + 网络代理', 'managed_tcp 受控网络栈'], tone: 'forest' },
+      { id: 'cdx-sub', x: 748, y: 66, w: 140, h: 66, title: 'AgentControl 协作', sublines: ['spawn_guard / budget', 'Mailbox 邮箱消息投递'], tone: 'dark' },
+      { id: 'cdx-mem', x: 268, y: 174, w: 432, h: 58, title: 'AGENTS.md 世界状态发现 + AutoCompaction 远程压缩', sublines: ['compact_token_budget 严格管控输入限额，保留关键 ToolOutputs'], tone: 'default' },
+    ],
+    edges: [
+      { from: 'cdx-turn', to: 'cdx-pol', fromSide: 'right', toSide: 'left', label: '审批判定', tone: 'terracotta' },
+      { from: 'cdx-pol', to: 'cdx-sb', fromSide: 'right', toSide: 'left', label: '沙箱启动', tone: 'forest' },
+      { from: 'cdx-sb', to: 'cdx-sub', fromSide: 'right', toSide: 'left', label: '多代理协同', tone: 'dark' },
+      { from: 'cdx-turn', to: 'cdx-mem', fromSide: 'bottom', toSide: 'left', label: '预算检查', tone: 'primary', route: 'ortho-vh' },
+      { from: 'cdx-mem', to: 'cdx-sub', fromSide: 'right', toSide: 'bottom', label: 'Root Handoff', dashed: true, tone: 'forest', route: 'ortho-hv' },
+    ],
+  },
+  goose: {
+    id: 'agent-fw-goose',
+    title: 'Goose (AAIF / Block) 架构流：MCP 原生扩展总线 + Recipe 定时调度 + ChatRecall',
+    caption: '对应源码 crates/goose/src/permission/permission_judge.rs、scheduler/full.rs 与 agents/platform_extensions/chatrecall.rs：全面拥抱 MCP 扩展与 ACP 协议，集成权限裁决器、原生定时作业与跨会话记忆检索。',
+    width: 920,
+    height: 260,
+    groups: [
+      { id: 'g-gs', x: 16, y: 16, w: 888, h: 228, label: 'Goose Rust Runtime（MCP Extensions · Recipe Scheduler · ACP Server）', tone: 'forest' },
+    ],
+    nodes: [
+      { id: 'gs-acp', x: 34, y: 66, w: 184, h: 66, title: 'CLI / ACP Server 入口', sublines: ['active_run.rs', '支持会话 Fork 与语音'], tone: 'default' },
+      { id: 'gs-perm', x: 268, y: 66, w: 188, h: 66, title: 'PermissionJudge 裁决', sublines: ['permission_inspector.rs', 'Auto / SmartApprove / Ask'], tone: 'primary' },
+      { id: 'gs-mcp', x: 506, y: 66, w: 194, h: 66, title: 'ExtensionManager (MCP)', sublines: ['Developer / Summon / App', '动态挂载或卸载工具扩展'], tone: 'forest' },
+      { id: 'gs-sched', x: 746, y: 66, w: 142, h: 66, title: 'Scheduler 调度器', sublines: ['scheduler/full.rs', 'YAML Recipe 定时批跑'], tone: 'terracotta' },
+      { id: 'gs-mem', x: 268, y: 170, w: 432, h: 56, title: 'ChatRecall 跨会话回忆 + LargeResponseHandler 分片压缩', sublines: ['超大工具输出落盘摘录 · SummonClient 按目录发现本地与子代理上下文'], tone: 'dark' },
+    ],
+    edges: [
+      { from: 'gs-acp', to: 'gs-perm', fromSide: 'right', toSide: 'left', label: '权限检查', tone: 'primary' },
+      { from: 'gs-perm', to: 'gs-mcp', fromSide: 'right', toSide: 'left', label: '调用扩展', tone: 'forest' },
+      { from: 'gs-mcp', to: 'gs-sched', fromSide: 'right', toSide: 'left', label: '定时触发', tone: 'terracotta' },
+      { from: 'gs-mcp', to: 'gs-mem', fromSide: 'bottom', toSide: 'top', label: '记忆召回与截断', tone: 'dark' },
+      { from: 'gs-mem', to: 'gs-acp', fromSide: 'left', toSide: 'bottom', label: '上下文注入', dashed: true, tone: 'primary', route: 'ortho-hv' },
+    ],
+  },
+  cline: {
+    id: 'agent-fw-cline',
+    title: 'Cline 架构流：IDE/CLI 双核 + Shadow Git Checkpoint + ClineIgnore 权限防线',
+    caption: '对应源码 apps/vscode/src/core/ignore/ClineIgnoreController.ts、checkpointRestore.ts 与 apps/cli/src/acp/auto-approve.ts：依托宿主终端执行命令，通过隐藏 Shadow Git 仓库实现每步零成本快照与一键时光倒流。',
+    width: 920,
+    height: 260,
+    groups: [
+      { id: 'g-cl', x: 16, y: 16, w: 888, h: 228, label: 'Cline Workspace Controller（IDE HostBridge + CLI Runtime + SQLite Lock）', tone: 'terracotta' },
+    ],
+    nodes: [
+      { id: 'cl-task', x: 34, y: 66, w: 186, h: 66, title: 'Task / Controller 状态流', sublines: ['SqliteLockManager 互斥锁', 'Plan & Act 双模式切换'], tone: 'primary' },
+      { id: 'cl-ign', x: 270, y: 66, w: 192, h: 66, title: 'AutoApprove + Ignore', sublines: ['敏感文件访问强制阻断', '读/写/命令/MCP 细粒度开关'], tone: 'warn' },
+      { id: 'cl-host', x: 512, y: 66, w: 190, h: 66, title: 'HostTerminal / Browser', sublines: ['VscodeTerminalManager', 'OSC-633 解析与 Diff 预览'], tone: 'default' },
+      { id: 'cl-ckpt', x: 748, y: 66, w: 140, h: 66, title: 'Git Checkpoints', sublines: ['checkpointRestore', '任意轮次 Diff 回滚'], tone: 'forest' },
+      { id: 'cl-ctx', x: 270, y: 170, w: 432, h: 56, title: '.clinerules / Skills + FileContextTracker', sublines: ['追踪人类与 AI 对同一文件的并发修改，防止陈旧上下文覆写'], tone: 'dark' },
+    ],
+    edges: [
+      { from: 'cl-task', to: 'cl-ign', fromSide: 'right', toSide: 'left', label: '权限校验', tone: 'warn' },
+      { from: 'cl-ign', to: 'cl-host', fromSide: 'right', toSide: 'left', label: '宿主执行', tone: 'primary' },
+      { from: 'cl-host', to: 'cl-ckpt', fromSide: 'right', toSide: 'left', label: '自动快照', tone: 'forest' },
+      { from: 'cl-host', to: 'cl-ctx', fromSide: 'bottom', toSide: 'top', label: '文件变更追踪', tone: 'dark' },
+      { from: 'cl-ctx', to: 'cl-task', fromSide: 'left', toSide: 'bottom', label: '注入 Rules/Workflow', dashed: true, tone: 'primary', route: 'ortho-hv' },
+    ],
+  },
+  openhands: {
+    id: 'agent-fw-openhands',
+    title: 'OpenHands SDK 架构流：EventStream + 纵深安全护栏 + Docker/K8s RemoteWorkspace',
+    caption: '对应源码 openhands-sdk 与 openhands-workspace：一切动作与观测收敛为不可变 EventStream，高危指令经 Shell AST PolicyRails 与 ConfirmationPolicy 拦截后，路由到 Docker/Apptainer/K8s WarmPool 执行。',
+    width: 920,
+    height: 270,
+    groups: [
+      { id: 'g-oh', x: 16, y: 16, w: 888, h: 238, label: 'OpenHands Software Agent SDK（EventStream · Security Rails · RemoteWorkspace）', tone: 'forest' },
+    ],
+    nodes: [
+      { id: 'oh-ag', x: 34, y: 66, w: 186, h: 66, title: 'Agent + Conversation', sublines: ['agent.py · fifo_lock', 'EventStore 有序事件流'], tone: 'primary' },
+      { id: 'oh-sec', x: 270, y: 66, w: 194, h: 66, title: 'Defense-in-Depth Rails', sublines: ['_shell_ast · policy_rails.py', 'ConfirmationPolicy 风险拦截'], tone: 'warn' },
+      { id: 'oh-ws', x: 514, y: 66, w: 190, h: 66, title: 'Docker / K8s Workspace', sublines: ['Docker / AgentSandbox', 'WarmPool 预热容器执行'], tone: 'forest' },
+      { id: 'oh-del', x: 750, y: 66, w: 138, h: 66, title: 'DelegateTool', sublines: ['delegate/definition', '并行多子代理协同'], tone: 'dark' },
+      { id: 'oh-cond', x: 270, y: 174, w: 434, h: 58, title: 'PipelineCondenser + LLMSummarizingCondenser 摘要', sublines: ['流水线组合多种压缩器，保留关键 Prompt 与 Goal 状态'], tone: 'terracotta' },
+    ],
+    edges: [
+      { from: 'oh-ag', to: 'oh-sec', fromSide: 'right', toSide: 'left', label: 'Action 事件', tone: 'warn' },
+      { from: 'oh-sec', to: 'oh-ws', fromSide: 'right', toSide: 'left', label: '容器隔离执行', tone: 'forest' },
+      { from: 'oh-ws', to: 'oh-del', fromSide: 'right', toSide: 'left', label: 'Observation', tone: 'dark' },
+      { from: 'oh-ag', to: 'oh-cond', fromSide: 'bottom', toSide: 'left', label: '事件流过长', tone: 'terracotta', route: 'ortho-vh' },
+      { from: 'oh-cond', to: 'oh-ag', fromSide: 'top', toSide: 'bottom', label: '浓缩历史', dashed: true, tone: 'primary', route: 'ortho-vh' },
+    ],
+  },
+  langgraph: {
+    id: 'agent-fw-langgraph',
+    title: 'LangGraph 运行时流：Pregel BSP Superstep + interrupt() 断点 + PG Checkpointer/Store',
+    caption: '对应源码 libs/langgraph/langgraph/pregel/_loop.py 与 libs/checkpoint-postgres：以 Pregel 超步状态机驱动有环工作流、Send() 动态扇出与人工 interrupt() 永久挂起/恢复，依托 PostgreSQL 实现企业级状态与长期记忆持久化。',
+    width: 920,
+    height: 270,
+    groups: [
+      { id: 'g-lg', x: 16, y: 16, w: 888, h: 238, label: 'LangGraph Pregel 状态机（BSP Superstep · Channels · Checkpointer & BaseStore）', tone: 'blue' },
+    ],
+    nodes: [
+      { id: 'lg-loop', x: 34, y: 66, w: 188, h: 66, title: 'PregelLoop + Channels', sublines: ['_loop.py · LastValue/Topic', '按 Superstep 推进图节点'], tone: 'primary' },
+      { id: 'lg-exec', x: 272, y: 66, w: 194, h: 66, title: 'Runner & Send() 扇出', sublines: ['_runner.py · _retry.py', 'Subgraph 多智能体并发执行'], tone: 'forest' },
+      { id: 'lg-hitl', x: 516, y: 66, w: 184, h: 66, title: 'interrupt() 人工中断', sublines: ['Command(resume=...) 唤醒', '零资源挂起等待审批'], tone: 'warn' },
+      { id: 'lg-pg', x: 748, y: 66, w: 140, h: 66, title: 'Postgres Saver', sublines: ['checkpoint/postgres', 'Thread 状态时间旅行'], tone: 'dark' },
+      { id: 'lg-store', x: 272, y: 174, w: 428, h: 58, title: 'PostgresStore 长期记忆 + 外部沙箱 Tool 适配器', sublines: ['专注状态编排而非 OS 沙箱，代码执行通过 E2B / Docker 外挂'], tone: 'terracotta' },
+    ],
+    edges: [
+      { from: 'lg-loop', to: 'lg-exec', fromSide: 'right', toSide: 'left', label: '调度可执行节点', tone: 'primary' },
+      { from: 'lg-exec', to: 'lg-hitl', fromSide: 'right', toSide: 'left', label: '遇风险节点挂起', tone: 'warn' },
+      { from: 'lg-hitl', to: 'lg-pg', fromSide: 'right', toSide: 'left', label: '持久化 Checkpoint', tone: 'dark' },
+      { from: 'lg-exec', to: 'lg-store', fromSide: 'bottom', toSide: 'top', label: '读写长期记忆', tone: 'terracotta' },
+      { from: 'lg-pg', to: 'lg-loop', fromSide: 'bottom', toSide: 'bottom', label: 'Command 恢复重入', dashed: true, tone: 'primary', route: 'curve-bottom', curveOffset: 76 },
+    ],
+  },
+};

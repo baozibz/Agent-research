@@ -1,78 +1,72 @@
-export type FrameworkCategory = 'harness' | 'orchestration';
+export type MemoryCategory = 'pg-vector-fs' | 'graph-temporal-os';
 
-export type IsolationLevel = '强容器/MicroVM 原生' | 'OS 内核/插件可扩展隔离' | '宿主直跑 (BYOE)';
+export type TaskId =
+  | 'chat-personalization'
+  | 'temporal-facts'
+  | 'multihop-graph'
+  | 'pg-single-stack'
+  | 'autonomous-state'
+  | 'context-budget';
 
-export interface CapabilityScores {
-  sandbox: number; // 1-5
-  permissions: number; // 1-5
-  scheduling: number; // 1-5
-  memory: number; // 1-5
-  multiAgent: number; // 1-5
-  ecosystem: number; // 1-5
-  dx: number; // 1-5
+export interface CapabilityDimension {
+  summary: string;
+  detail: string;
+  level: string;
 }
 
-export interface FunctionalDetails {
-  builtInTools: string;
-  sandboxBackend: string;
-  guardrailsAndLoops: string;
-  rollbackAndBranching: string;
-  contextCompaction: string;
-  longTermMemoryGovernance: string;
-  schedulingAndSteering: string;
-  serverAndHeadlessApi: string;
-}
-
-export interface AgentFramework {
+export interface MemoryFramework {
   id: string;
   name: string;
   shortName: string;
   repo: string;
   maintainer: string;
-  category: FrameworkCategory;
-  categoryLabel: string;
-  language: string;
   license: string;
+  language: string;
+  category: MemoryCategory;
+  categoryLabel: string;
   starTier: string;
   starCountNumeric: number;
   tagline: string;
   paradigm: string;
-  paradigmAxisX: number; // 0 (极简内核/自由编排) -> 100 (全栈开箱即用 Harness)
-  paradigmAxisY: number; // 0 (宿主直跑/轻量) -> 100 (强沙箱/企业级隔离)
+  paradigmAxisX: number; // 0 = Flat Fact/Block Store, 100 = Graph/Hierarchical Context DB
+  paradigmAxisY: number; // 0 = App/SDK Middleware, 100 = Self-Evolving OS / Temporal Engine
+  scores: {
+    extraction: number;
+    retrieval: number;
+    temporal: number;
+    storageFlex: number;
+    contextEfficiency: number;
+    ecosystem: number;
+    dx: number;
+  };
+  storageProfile: {
+    primaryEngine: string;
+    pgSupport: string;
+    neo4jSupport: string;
+    vectorAndFsSupport: string;
+    deploymentFootprint: string;
+  };
+  capabilities: {
+    memoryModel: CapabilityDimension;
+    ingestion: CapabilityDimension;
+    retrieval: CapabilityDimension;
+    temporalAndConflict: CapabilityDimension;
+    multiAgentAndIsolation: CapabilityDimension;
+  };
+  functionalDetails: {
+    memoryHierarchy: string;
+    extractionPipeline: string;
+    conflictAndTemporal: string;
+    retrievalAndReranking: string;
+    consolidationAndDecay: string;
+    storageAndIndexing: string;
+    isolationAndMultiAgent: string;
+    servingAndProtocols: string;
+  };
   architectureSummary: string;
   architectureLayers: string[];
   codeSnippetTitle: string;
   codeSnippet: string;
-  functionalDetails: FunctionalDetails;
-  capabilities: {
-    sandbox: {
-      summary: string;
-      level: IsolationLevel;
-      detail: string;
-      defaultPosture: string;
-    };
-    permissions: {
-      summary: string;
-      policyEngine: string;
-      detail: string;
-      hilSupport: string;
-    };
-    scheduling: {
-      summary: string;
-      concurrencyModel: string;
-      detail: string;
-    };
-    memory: {
-      summary: string;
-      persistenceLayer: string;
-      detail: string;
-    };
-    multiAgent: {
-      summary: string;
-      topology: string;
-      detail: string;
-    };
-  };
   maturityAndDx: {
     ecosystemSummary: string;
     extensibility: string;
@@ -82,11 +76,29 @@ export interface AgentFramework {
   };
   bestFor: string[];
   avoidWhen: string[];
-  scores: CapabilityScores;
+}
+
+export interface StorageEngineBenchmark {
+  id: string;
+  name: string;
+  category: string;
+  dataModel: string;
+  vectorAndFullText: string;
+  multiHopGraph: string;
+  acidAndOps: string;
+  representativeSystems: string;
+  idealScenario: string;
+  limitations: string;
 }
 
 export interface FunctionalSubsystemTopic {
-  id: 'sandbox' | 'permissions' | 'scheduling' | 'memory' | 'multiagent';
+  id:
+    | 'layering'
+    | 'extraction_conflict'
+    | 'storage_pg_neo4j'
+    | 'retrieval_fusion'
+    | 'consolidation_decay'
+    | 'multi_agent_isolation';
   title: string;
   shortTitle: string;
   subtitle: string;
@@ -99,12 +111,21 @@ export interface FunctionalSubsystemTopic {
   }[];
 }
 
+export interface TaskProfile {
+  id: TaskId;
+  label: string;
+  shortDesc: string;
+  keyRequirements: string;
+  evaluations: Record<string, { score: number; reason: string }>;
+}
+
 export interface ScenarioRecommendation {
   id: string;
   title: string;
   context: string;
   primaryId: string;
   runnerUpId: string;
+  recommendedStorage: string;
   rationale: string;
   keyConstraints: string[];
   pitfallToAvoid: string;
@@ -125,1839 +146,1802 @@ export interface EcosystemSupplement {
   keyDifference: string;
 }
 
-export const FRAMEWORKS: AgentFramework[] = [
+export const MEMORY_FRAMEWORKS: MemoryFramework[] = [
   {
-    id: 'opencode',
-    name: 'OpenCode',
-    shortName: 'OpenCode',
-    repo: 'anomalyco/opencode',
-    maintainer: 'Anomaly Innovations (SST)',
-    category: 'harness',
-    categoryLabel: '编码 Harness',
-    language: 'TypeScript / Go (TUI)',
-    license: 'MIT',
-    starTier: '220k+ Stars',
-    starCountNumeric: 229000,
-    tagline: '模型无关的开源终端/桌面编码智能体，以事件总线、Shadow-Git 快照与声明式权限为核心',
-    paradigm: '事件驱动模块化编码 Harness',
-    paradigmAxisX: 82,
-    paradigmAxisY: 54,
-    architectureSummary:
-      'OpenCode 将编码智能体拆解为解耦的事件驱动运行时：底层通过 Provider 抽象层统一接入 75+ LLM 供应商，内核依托强类型事件总线（Bus.publish / Bus.subscribe）驱动工具调用、LSP 代码智能、Shadow-Git 快照回滚与权限拦截，上层同时提供 TUI 终端、桌面端及完整的 OpenAPI 3.1 无头服务模式。',
-    architectureLayers: [
-      '交互与服务层：TUI / Desktop App / Headless opencode serve（OpenAPI 3.1 HTTP 规范）',
-      '控制平面：Strongly-Typed Event Bus（Bus.publish / subscribe）与 V2 权限/熔断评估器',
-      '会话与快照层：Session -> Message -> Part 三层存储 + Shadow-Git 工作区快照（/undo, /redo）',
-      '工具与模型层：bash / edit / patch / lsp / webfetch / todowrite / task + MCP + 75+ 模型适配',
-    ],
-    codeSnippetTitle: 'opencode.json · V2 细粒度权限、doom_loop 熔断与外部目录防护',
-    codeSnippet: `{
-  "$schema": "https://opencode.ai/schema.json",
-  "permission": {
-    "edit": "allow",
-    "bash": { "git status": "allow", "rm -rf *": "deny", "*": "ask" },
-    "external_directory": "ask",
-    "doom_loop": "ask"
-  },
-  "agent": {
-    "researcher": {
-      "mode": "subagent",
-      "model": "anthropic/claude-3-5-haiku",
-      "permission": { "edit": "deny", "bash": "deny" }
-    }
-  }
-}`,
-    functionalDetails: {
-      builtInTools:
-        '内置 bash、read、write、edit（精确替换）、patch（多文件 Diff 片段）、glob、grep、list、webfetch、todowrite/todoread、task、question 与实验性 lsp（goToDefinition / findReferences / hover / diagnostics）',
-      sandboxBackend:
-        '内核无强 OS 容器沙箱；通过 external_directory 拦截越界路径，生产环境需外置 Docker / gVisor / Bubblewrap（:ro 只读挂载）或独立 Git Worktree 实现物理隔离',
-      guardrailsAndLoops:
-        'V2 顺序匹配规则引擎（Action/Resource/Effect: allow/ask/deny）+ 命令前缀通配符 + doom_loop 启发式熔断器（检测模型陷入重复失败工具调用死循环时强制挂起）',
-      rollbackAndBranching:
-        '依托本地 Shadow-Git 快照机制追踪每轮文件变更，TUI 支持 /undo（ctrl+x u）与 /redo 一键联动回滚对话消息与磁盘源码状态',
-      contextCompaction:
-        '超窗触发自动 Compaction 摘要裁剪；支持按项目自动加载 AGENTS.md / CLAUDE.md 及 .opencode/skills/ 指令集',
-      longTermMemoryGovernance:
-        '原生偏重会话内三层 Part 快照持久化，跨会话长期记忆与代码库知识图谱主要通过挂载 Engram 等外部 MCP 服务器实现',
-      schedulingAndSteering:
-        '支持主智能体（build/plan）通过 task 工具异步拉起子会话（max_parallel_subagents 并发上限），子任务在后台运行并在空闲时回传合成载荷',
-      serverAndHeadlessApi:
-        '提供 opencode serve 无头服务端模式，暴露完整 OpenAPI 3.1 HTTP/SSE 接口供 Web 仪表盘、CI/CD 流水线或远程客户端接入',
-    },
-    capabilities: {
-      sandbox: {
-        summary: '逻辑路径边界（external_directory）+ 外置容器/Worktree 隔离',
-        level: 'OS 内核/插件可扩展隔离',
-        detail:
-          'OpenCode 聚焦开发机与项目工作区直连，内置 external_directory 规则拦截工作区外读写；但逻辑权限并非 OS 安全边界，运行 --auto 无头模式或不可信仓库时，官方建议外包 Docker、gVisor、Bubblewrap 或只读挂载（:ro）的 MicroVM。',
-        defaultPosture: '默认本机项目目录内直接运行，通过 plan 只读模式与 external_directory 防越界',
-      },
-      permissions: {
-        summary: 'V2 声明式规则（allow/ask/deny）+ 命令前缀匹配 + doom_loop 熔断',
-        policyEngine: 'opencode.json 顺序通配符规则 + doom_loop 死循环启发式检测',
-        detail:
-          '支持细化到 bash 子命令前缀（如放行 git status、拦截 rm -rf *）、external_directory 越界访问与 todowrite 等工具权限；内置 doom_loop 保护机制可在智能体连续重复无效操作时及时暂停交由人工介入。',
-        hilSupport: '支持 ask 交互审批暂停与 question 主动澄清；--auto 绕过 ask 但严守 deny',
-      },
-      scheduling: {
-        summary: '主从异步子会话调度 + OpenAPI 3.1 远程服务化调用',
-        concurrencyModel: '异步子会话（task 工具）+ max_parallel_subagents 并发限流',
-        detail:
-          '主智能体可自动委派或经 @agent-name 显式触发子智能体在子会话中异步并发执行，父会话可继续交互；通过 opencode serve 可将调度能力暴露为标准 OpenAPI 3.1 服务供 CI 与多客户端调度。',
-      },
-      memory: {
-        summary: '三层 Part 会话模型 + Shadow-Git 快照回滚 + Compaction',
-        persistenceLayer: 'Session/Message/Part 快照 + Shadow-Git（/undo,/redo）+ MCP',
-        detail:
-          '消息被拆分为文本、Diff、工具调用与快照等强类型 Part；依托 Shadow-Git 实现对话与代码文件的原子级 /undo 回退。长会话触发自动摘要压缩，长期知识依赖 AGENTS.md 与 Engram 等 MCP 记忆扩展。',
-      },
-      multiAgent: {
-        summary: '内建 build/plan/general/explore 角色与 Markdown 声明式子智能体',
-        topology: '主从层次委派（Primary <-> Subagents）',
-        detail:
-          '支持在 ~/.config/opencode/agents/ 或 .opencode/agents/ 中以 Markdown 定义专职子智能体，独立指定模型（如轻量 Haiku 做检索、Sonnet 做重构）并下发比主智能体更严格的 deny 权限。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '开源编码 Harness 阵营头部项目，拥有活跃的社区子智能体模板库（awesome-opencode-subagents）、SST 云原生工作流集成与丰富 MCP 生态。',
-      extensibility: 'MCP 原生接入、Markdown 子智能体、Skill 发现、事件总线插件与 OpenAPI 3.1',
-      dxHighlights: [
-        '/undo 与 /redo 联动 Shadow-Git 回滚代码与对话，试错心理负担极低',
-        '内置 LSP 语义诊断工具（定义跳转/引用/编译报错），显著减少模型“盲改”幻觉',
-        'opencode serve 提供规范的 OpenAPI 3.1 接口，易于二次集成至内部研发平台',
-      ],
-      knownFrictions: [
-        '部分本地模型（Ollama/LM Studio）上报异常 Token 值曾引发“Compaction Loop”死循环',
-        '上下文压缩边界若处理不当，偶发导致子智能体丢失原始模式约束或意外切回 build 模式',
-        '默认缺少内建 OS 级沙箱，无人值守运行必须额外维护 Docker/Worktree 隔离脚本',
-      ],
-      productionRisk: '中（本地研发体验极佳；无人值守 CI/CD 需配合外置容器与 Worktree 隔离）',
-    },
-    bestFor: [
-      '追求模型自由、LSP 语义辅助与一键代码回滚的终端/桌面日常编码',
-      '需要团队 Git 共享精细权限基线（含命令前缀与外部目录规则）的研发团队',
-      '需要通过 OpenAPI 3.1 HTTP 服务远程集成编码能力的内部工具平台',
-    ],
-    avoidWhen: [
-      '需要在云端批量运行不可信第三方仓库（缺乏原生 MicroVM 集群调度）',
-      '需要极简可通读源码且高度可控的 700 行级底层内核',
-    ],
-    scores: {
-      sandbox: 3,
-      permissions: 5,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 4,
-      ecosystem: 5,
-      dx: 4,
-    },
-  },
-  {
-    id: 'dsh',
-    name: 'DeepSeek Harness (dsh)',
-    shortName: 'dsh',
-    repo: 'deepseek-ai/deepseek-harness',
-    maintainer: 'DeepSeek AI',
-    category: 'harness',
-    categoryLabel: '编码 Harness',
-    language: 'TypeScript (Cordis)',
-    license: 'MIT',
-    starTier: '260k+ Stars',
-    starCountNumeric: 260000,
-    tagline: '基于 Cordis 微内核的插件化底座，内置 OS 原生 Fail-Closed 沙箱、定时调度与事件溯源记忆',
-    paradigm: '微内核插件化运行时（Everything is a Plugin）',
-    paradigmAxisX: 68,
-    paradigmAxisY: 78,
-    architectureSummary:
-      'dsh 构筑在具备时空可组合性的 Cordis 微内核之上，无硬编码不可替换核心。工具注册表、Agent 循环、事件溯源日志、OS 沙箱契约（ctx.sandbox.confine）、权限拦截管道、定时作业调度与跨会话记忆均通过依赖注入组装，并支持 Profile/Bundle 分层补丁与运行时插件扩展。',
-    architectureLayers: [
-      '分布与定制层：Profile / Bundle 分层补丁配置（无需 Fork 上游即可覆盖任意行为）',
-      '微内核底座：Cordis 依赖注入（ctx.inject）、生命周期管理（mount/dispose）与事件传播',
-      '状态与提示词引擎：Event-Sourced 不可变追加日志 + 静态 System Prompt 分区（优化 KV Cache）',
-      '隔离与调度能力层：OS 沙箱（Landlock/bwrap/Seatbelt）+ E2B 远端 + dsh-schedule + dsh-subagent',
-    ],
-    codeSnippetTitle: 'dsh Cordis 服务契约 · 沙箱 Fail-Closed、记忆 TTL 与语义定时调度',
-    codeSnippet: `// dsh 通过 Cordis 契约解耦沙箱、记忆与定时任务，无审批服务时自动 Fail-Closed
-export function apply(ctx: Context) {
-  ctx.inject(['sandbox', 'permissions', 'schedule'], (c) => {
-    // Linux 自动启用 Landlock/bwrap，macOS 启用 Seatbelt；不可用则抛出 SANDBOX_UNAVAILABLE
-    c.sandbox.setMode('workspace-write');
-    c.schedule.register({ after: '15m', prompt: '复查 CI 构建与测试覆盖率' });
-  });
-}`,
-    functionalDetails: {
-      builtInTools:
-        '内置 read、write、edit、read_image（多模态）、glob、grep（内置 ripgrep）、bash/powershell、持久化 PTY 伪终端、web_search/web_fetch、todo、ask_user_question、dsh-tool-jobs 与 MCP 接入',
-      sandboxBackend:
-        '原生实现 OS 内核级 ctx.sandbox.confine 契约：Linux 使用 Landlock（降级 Bubblewrap bwrap）、macOS 使用 Seatbelt（sandbox-exec）、Windows 使用 WRITE_RESTRICTED 受限令牌；采用 Fail-Closed 设计（无可用沙箱直接抛 SANDBOX_UNAVAILABLE），支持通过 ctx.subprocess 切换 E2B 云端沙箱',
-      guardrailsAndLoops:
-        '统一工具拦截管道评估 allow/ask/deny；若触发 ask 且当前无交互审批 UI 挂载则自动拒绝（auto-deny），并将拒绝原因直接作为 tool result 反馈模型引导自纠正',
-      rollbackAndBranching:
-        '会话即不可变 Event-Sourced 追加日志（Trajectory），原生支持会话精确回放、分叉（Fork）、历史查询（dsh-session-query-sqlite）与时间点回滚',
-      contextCompaction:
-        '采用“静态 System Prompt 分区 + 动态状态用户消息注入”设计，严格保持系统提示词不变以最大化 Provider 端 Prompt Caching / KV Cache 命中率；配合轨迹压缩处理长上下文',
-      longTermMemoryGovernance:
-        '内置 dsh-agent-instructions（AGENTS.md），扩展插件 dsh-agent-memory 提供 ctx.storageDomain.open 存储域、agent/pre-step 自动召回、Zod Schema 校验、TTL（expiresAt）过期清理、Jaccard 相似去重与关联图谱 maxDepth 遍历限制',
-      schedulingAndSteering:
-        '原生 @deepseek-ai/dsh-schedule 与 dsh-tool-jobs 支持 after / at / every 语义化相对/绝对定时触发（向现有或新建会话注入任务），实现主动后台巡检',
-      serverAndHeadlessApi:
-        '支持 npx @deepseek-ai/dsh web 本地 Web 工作台、Headless CLI 单次/守护执行及 dsh-agent-sdk 嵌入式 TypeScript SDK；支持跨运行时路由至 Claude Code / Codex',
-    },
-    capabilities: {
-      sandbox: {
-        summary: 'OS 内核级三档隔离（Landlock / bwrap / Seatbelt）+ Fail-Closed + E2B 可插拔',
-        level: 'OS 内核/插件可扩展隔离',
-        detail:
-          '通过 ctx.sandbox.confine 在操作系统层约束文件系统读写（默认 read-only，可选 workspace-write 与 danger-full-access）；若内核后端不可用会 Fail-Closed 抛出 SANDBOX_UNAVAILABLE。网络隔离与完整命名空间隔离可通过 ctx.subprocess 无缝对接 E2B 等云端 MicroVM。',
-        defaultPosture: '默认 read-only + Fail-Closed，未挂载沙箱后端拒绝降级裸跑',
-      },
-      permissions: {
-        summary: '统一拦截管道（allow/ask/deny）+ 无 UI 自动拒绝 + 错误反馈自纠正',
-        policyEngine: 'Cordis 前置拦截管道 + 审批服务解耦',
-        detail:
-          '每次工具调用必经策略管道。触发 ask 时若未挂载 Web/CLI 审批交互器则自动安全拒绝；被拒细节直接回写工具返回值，让模型在上下文中理解边界并自主寻找替代路径。',
-        hilSupport: '支持 ask_user_question 主动澄清与审批管道阻塞确认',
-      },
-      scheduling: {
-        summary: '原生语义定时任务套件（after / at / every）+ 后台作业池',
-        concurrencyModel: '语义化时间触发器 + 异步后台作业调度（dsh-tool-jobs）',
-        detail:
-          '无需外部 Cron，模型或用户可直接注册 after、at、every 定时指令，到期后自动唤醒既有会话或开启新会话执行巡检、提醒与长周期流水线跟进。',
-      },
-      memory: {
-        summary: 'Event-Sourced 轨迹日志 + 静态缓存友好分区 + TTL/去重长期记忆插件',
-        persistenceLayer: 'Append-Only Trajectory + SQLite 检索 + dsh-agent-memory（Zod/TTL/Jaccard）',
-        detail:
-          '不可变事件流确保会话恢复与分叉的绝对确定性；静态 System Prompt 保护 Provider 端 KV Cache；长期记忆插件通过 pre-step 钩子按 TTL、Jaccard 相似合并与 maxDepth 治理策略动态召回。',
-      },
-      multiAgent: {
-        summary: '一等公民递归子智能体（深度限流）+ 跨异构编码代理桥接',
-        topology: '递归受控委派树（maxDepth）+ 跨运行时桥接（Claude Code / Codex）',
-        detail:
-          '@deepseek-ai/dsh-subagent 提供 subagent、send_message、interrupt_agent、list_agents、report 完整原语，统一管理子代理准入、中断与深度限制，并能把子任务桥接委派给外部异构 Agent。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '插件生态演进极为迅速，已沉淀 codsh 垂直编码套件、dsh-agent-sdk、dsh-agent-memory 及企业级私有化分层 Bundle 模式。',
-      extensibility: 'Cordis 微内核服务注入、Profile 分层补丁、MCP 与运行时动态插件加载',
-      dxHighlights: [
-        '静态/动态 Prompt 分离与 Trajectory 视图兼顾了 Token 经济性与全链路可观测性',
-        '内置跨平台 OS 沙箱（Landlock/bwrap/Seatbelt）且 Fail-Closed，无需强依赖 Docker 即可获得文件写保护',
-        '定时任务（after/at/every）与异构子代理路由让长周期运维自动化开箱可用',
-      ],
-      knownFrictions: [
-        'Cordis 的 Context / Scope / Inject 依赖注入范式对初次接触的开发者有一定学习曲线',
-        'OS 级本地沙箱主要限制文件系统写入，若需严格网络与系统调用隔离仍需搭配 E2B/容器',
-        '动态自写插件热加载能力强大，企业生产发布前需锁定插件加载白名单',
-      ],
-      productionRisk: '低-中（默认 read-only + Fail-Closed + 无审批自动拒绝，接入 E2B 可达高安全生产级）',
-    },
-    bestFor: [
-      '需要深度二开、免 Fork 维护企业定制发行版的 AI 工程平台团队',
-      '重视 Prompt Cache 命中率、Event Sourcing 审计及跨会话 TTL 记忆治理的系统',
-      '需要定时巡检（after/at/every）或编排异构编码代理的自动化研发中台',
-    ],
-    avoidWhen: [
-      '团队全员纯 Python 背景且拒绝 TypeScript / Cordis 依赖注入心智模型',
-      '仅需一个极轻量的单文件原型脚本',
-    ],
-    scores: {
-      sandbox: 4,
-      permissions: 5,
-      scheduling: 5,
-      memory: 5,
-      multiAgent: 5,
-      ecosystem: 4,
-      dx: 4,
-    },
-  },
-  {
-    id: 'pi',
-    name: 'Pi (pi-mono)',
-    shortName: 'Pi',
-    repo: 'badlogic/pi-mono · earendil-works/pi',
-    maintainer: 'Mario Zechner (badlogic)',
-    category: 'harness',
-    categoryLabel: '编码 Harness',
-    language: 'TypeScript',
-    license: 'MIT',
-    starTier: '95k+ Stars',
-    starCountNumeric: 95000,
-    tagline: '极简反膨胀编码内核：<700 行核心循环、4 个原子工具、DAG 会话树与实时 Steering 操控',
-    paradigm: '极简四工具核心 + DAG 会话树 + TS 钩子扩展内核',
-    paradigmAxisX: 25,
-    paradigmAxisY: 22,
-    architectureSummary:
-      'Pi 针对臃肿商用编码代理做减法：核心系统提示词极短（<1k Token），开箱仅提供 read/write/edit/bash 四个工具，依赖前沿模型自身能力与渐进披露的 SKILL.md。Monorepo 清晰拆分为 pi-ai（4 大线协议统一接口）、pi-agent-core（循环与队列）、pi-tui（差分渲染终端）与 pi-coding-agent（DAG JSONL 树会话）。',
-    architectureLayers: [
-      'pi-ai 协议层：围绕 OpenAI Completions/Responses、Anthropic、Google 4 条线协议统一流式与 Thinking Blocks',
-      'pi-agent-core 运行时：不足 700 行的核心循环 + steer / followUp 双队列与 drain 机制',
-      'pi-tui 表现层：零闪烁差分渲染终端 + Markdown/Thinking 折叠块 + 多模式（Interactive/-p/JSON/RPC）',
-      'pi-coding-agent 扩展层：DAG JSONL 会话树（/tree, /fork, branchSummary）+ TS Lifecycle Hooks + Skills',
-    ],
-    codeSnippetTitle: 'pi-coding-agent 扩展钩子 · tool_call 拦截与实时 steer / followUp',
-    codeSnippet: `// 通过轻量 TypeScript 扩展钩子按需注入策略、动态提示与压缩拦截
-export default function (pi: ExtensionAPI) {
-  pi.on("tool_call", async (event) => {
-    if (event.tool === "bash" && /rm\\s+-rf/.test(event.args.command)) {
-      return { block: true, reason: "禁止执行高危递归删除" };
-    }
-  });
-  pi.on("session_before_compact", async (ctx) => { /* 保存快照或定制摘要 */ });
-}`,
-    functionalDetails: {
-      builtInTools:
-        '核心极度克制，仅内置 4 个原子工具：read、write、edit、bash（刻意省略冗余的 grep/glob/todo 工具，全由 bash + ripgrep 解决）；扩展技能通过 SKILL.md 渐进披露按需加载',
-      sandboxBackend:
-        '裸内核无内置沙箱，工具直接在宿主执行；生产级强隔离由生态外壳 OpenClaw 包装提供（如 sandbox.mode: "non-main" 自动把非主会话关入 Docker / gVisor 容器）',
-      guardrailsAndLoops:
-        '核心刻意取消阻塞式权限弹窗以消除交互摩擦；需要安全拦截时可通过 TS 扩展订阅 tool_call 事件阻断或改写参数，或由 OpenClaw 注入 8 层工具策略链',
-      rollbackAndBranching:
-        '独创带 id 与 parentId 的追加式 JSONL 有向无环图（DAG）会话树：支持 /tree 任意节点跳转分支、/fork 派生新分支，并在切换分支时自动生成 branchSummary 防止废弃路径污染主上下文',
-      contextCompaction:
-        '支持自动压缩与 session_before_compact 扩展钩子（可接入代码感知摘要模型）；通过 SKILL.md 渐进披露避免启动时塞入上万 Token 说明书',
-      longTermMemoryGovernance:
-        '启动自动沿目录向上发现并加载 AGENTS.md（~/.pi/agent/ 至当前目录）；跨会话向量/全文检索由扩展或 OpenClaw 的 FTS5 + Chroma 混合检索模块补齐',
-      schedulingAndSteering:
-        '交互控制极为精细：运行中敲 Enter 触发 steer()（当前工具一结束立即插队纠偏并中断后续排队工具），Alt+Enter 触发 followUp()（待当前循环彻底完成后顺序 drain 排空）',
-      serverAndHeadlessApi:
-        '支持 Interactive TUI、Print（-p 单次脚本）、JSON 结构化输出与 RPC 模式（方便无头嵌入 IDE 或 OpenClaw 多渠道网关）',
-    },
-    capabilities: {
-      sandbox: {
-        summary: '裸内核宿主直跑；生产环境由 OpenClaw 外包 Docker / gVisor 沙箱',
-        level: '宿主直跑 (BYOE)',
-        detail:
-          'Pi 本体假定本地开发机处于完全受信任状态，追求零容器启动延迟与直接操作系统工具链；当作为内核嵌入 OpenClaw 等常驻代理系统时，外层会为非主会话强制开启 Docker/gVisor 沙箱。',
-        defaultPosture: '本地宿主直跑，最小运行时摩擦',
-      },
-      permissions: {
-        summary: '核心无弹窗摩擦；通过 tool_call 钩子或 OpenClaw 8 层策略实现管控',
-        policyEngine: 'TS 扩展 tool_call 事件拦截 / OpenClaw 8 层策略链',
-        detail:
-          '拒绝为了合规把工程师困在无休止的 Y/N 弹窗中；需要细粒度权限时，几十行 TS 扩展即可在 tool_call 钩子里实现自定义白名单，或者直接借助 OpenClaw 的 8 层工具策略（profile -> global -> agent -> sandbox -> subagent）。',
-        hilSupport: '以运行中实时 steer() 纠偏代替事前逐条弹窗阻塞',
-      },
-      scheduling: {
-        summary: '独创 steer 实时插队中断与 followUp 顺序 drain 队列调度',
-        concurrencyModel: '单循环异步流 + 显式双队列 drain 原语 + RPC 嵌入',
-        detail:
-          '用户无需等 AI 跑完一整轮错误尝试再打断：steer() 会在当前单个工具返回后立刻注入新指令并丢弃队列余项；followUp() 则安全排队等待任务收尾。四种运行模式覆盖从人机交互到自动化脚本的全场景。',
-      },
-      memory: {
-        summary: 'DAG 树状 JSONL 会话（/tree, branchSummary）+ 渐进披露 Skills',
-        persistenceLayer: 'DAG JSONL 树 + session_before_compact + AGENTS.md',
-        detail:
-          '所有会话记录均为带父子指针的树节点，随时可在历史节点分叉探索方案，切回主线时借助 branchSummary 保留精华结论而不浪费窗口；SKILL.md 按需加载进一步压低基础 Token 占用。',
-      },
-      multiAgent: {
-        summary: '核心零内建 Subagent；支持扩展包装或由 OpenClaw 提供注册表与 ACP',
-        topology: '纯粹单循环内核（可扩展包装或由上层承载多智能体）',
-        detail:
-          '故意不在核心引入隐藏子智能体黑盒以防上下文爆炸；真正需要多代理协同时，可用 TS 扩展注册子代理工具，或直接采用以 Pi 为内核的 OpenClaw 子智能体注册表与 ACP 协议。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '凭借极致清晰的 Monorepo 分层成为众多个人常驻代理与定制系统的底层内核（如 OpenClaw），在资深开发者与独立黑客社区拥有极高推崇度。',
-      extensibility: '强类型 TS 扩展（before_agent_start / tool_call / session_before_compact）、SKILL.md、RPC',
-      dxHighlights: [
-        '源码极简透明（核心 <700 行），开发者可在一小时内彻底掌握全部执行细节',
-        'DAG 会话树与 steer() 实时纠偏极大提升了高阶工程师与模型协同迭代的流畅度',
-        'Token 上下文极度干净，无臃肿提示词包袱，复杂代码库长程推理稳定性优异',
-      ],
-      knownFrictions: [
-        '原生缺少内置容器沙箱与企业 RBAC 权限台账，无法直接作为多租户 SaaS 暴露给外部用户',
-        '默认不内置 grep/glob/subagent 等现成工具，偏重对 Shell 工具链熟悉的专业程序员',
-        '长期向量记忆与多代理编排需要自行拼装扩展或引入 OpenClaw',
-      ],
-      productionRisk: '高（裸机直跑完全依赖操作者与扩展约束；对外托管需接入 OpenClaw/Docker 隔离）',
-    },
-    bestFor: [
-      '希望完全掌控 Agent 循环、热衷用 TS 钩子定制工作流的核心研发工程师',
-      '重视 DAG 会话分支探索、极低 Token 开销与实时 Steering 操控的终端重度用户',
-      '寻找干净轻量的嵌入式 Agent 内核（pi-agent-core / pi-ai / RPC）的产品团队',
-    ],
-    avoidWhen: [
-      '企业需要开箱即用的多租户 Docker 沙箱、图形化审批流与零配置合规报告',
-      '期望不开一行代码就拥有角色扮演式多智能体协作团队的业务人员',
-    ],
-    scores: {
-      sandbox: 2,
-      permissions: 2,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 2,
-      ecosystem: 4,
-      dx: 5,
-    },
-  },
-  {
-    id: 'openhands',
-    name: 'OpenHands',
-    shortName: 'OpenHands',
-    repo: 'All-Hands-AI/OpenHands',
-    maintainer: 'All Hands AI (原 OpenDevin)',
-    category: 'harness',
-    categoryLabel: '编码 Harness',
-    language: 'Python (Composable V1 SDK)',
-    license: 'MIT',
-    starTier: '60k+ Stars',
-    starCountNumeric: 65000,
-    tagline: '工业级自主软件工程平台，以 EventStream、Condenser 压缩与容器/MicroVM 强沙箱为核心壁垒',
-    paradigm: 'EventStream 异步事件流 + 容器化自主 SWE SDK',
-    paradigmAxisX: 90,
-    paradigmAxisY: 94,
-    architectureSummary:
-      'OpenHands V1 将原先单体架构重构为轻量化、可组合的 Python Software Agent SDK：控制平面基于不可变 Action/Observation 事件流（EventStream）运行，记忆层通过 Condenser（如 LLMSummarizingCondenser）抑制长任务膨胀，执行平面则隔离在独立 Docker 或云端 MicroVM（Modal / Kubernetes）沙箱内。',
-    architectureLayers: [
-      '应用与编排层：Web Workspace / Headless CLI / 分布式 SWE-bench 评测调度器',
-      'V1 可组合 SDK：EventStream（Action / Observation 发布订阅流）+ 同步/异步 Conversation 循环',
-      '安全与记忆层：SecurityAnalyzer（LOW/MEDIUM/HIGH 风险分级）+ Condenser + 双层 MEMORY.md',
-      '强隔离执行平面：Docker Runtime / Remote MicroVM（Modal, K8s）+ Jupyter 内核 + 无头浏览器',
-    ],
-    codeSnippetTitle: 'OpenHands V1 SDK · Condenser 压缩、SecurityAnalyzer 与隔离沙箱',
-    codeSnippet: `from openhands.sdk import Agent, SandboxConfig, Conversation
-from openhands.sdk.context import LLMSummarizingCondenser
-
-agent = Agent(
-    llm=llm_config,
-    condenser=LLMSummarizingCondenser(max_size=120, keep_first=4),
-    security_analyzer="default",  # 配合 ConfirmRisky 策略拦截 HIGH 风险动作
-    load_memory=True              # 加载用户级与项目级 MEMORY.md
-)
-session = Conversation(agent=agent, sandbox=SandboxConfig(runtime="docker", network_isolation=True))`,
-    functionalDetails: {
-      builtInTools:
-        '内置 CodeActAgent（Python/Jupyter + Bash 执行媒体）、BrowsingAgent（Playwright 无头浏览器交互）、文件编辑工具、Git 工作流工具与 MCP 扩展接口',
-      sandboxBackend:
-        '业界最强原生容器沙箱：默认在独立 Docker 容器或远程云端 MicroVM（Modal / Kubernetes Pod）中运行完整 Linux、Jupyter 与浏览器实例，支持网络隔离与资源配额限制',
-      guardrailsAndLoops:
-        'V1 SecurityAnalyzer 在动作执行前进行风险评级（LOW / MEDIUM / HIGH），并与确认策略（AlwaysConfirm / ConfirmRisky）联动拦截高危操作（如外发凭据或危险命令）',
-      rollbackAndBranching:
-        '全量交互作为不可变 Action / Observation 事件记录在 EventStream 日志中，支持完整任务轨迹回放、容器状态重置与 Git 分支快照恢复',
-      contextCompaction:
-        '内置专用 Condenser（上下文冷凝器，默认 LLMSummarizingCondenser）在事件历史超过阈值时保留头部初始目标（keep_first）并智能摘要中段冗余终端输出，大幅降低 Token 费用',
-      longTermMemoryGovernance:
-        '通过 load_memory=True 启用人类可读的双层持久化记忆（用户级与项目级 MEMORY.md 索引 + 每日 Markdown 日志），跨会话自动注入仓库构建习惯与排错经验',
-      schedulingAndSteering:
-        '支持同步/异步 Conversation 循环及云端大规模并行容器调度（可同时拉起数十个隔离沙箱并发修 Issue 与跑基准评测）',
-      serverAndHeadlessApi:
-        '提供完整 REST / WebSocket 服务端 API、GitHub Issue/PR 自动触发机器人及模块化 openhands.sdk 供第三方产品嵌入',
-    },
-    capabilities: {
-      sandbox: {
-        summary: '原生 Docker 容器与 Modal / K8s 云端 MicroVM 强隔离沙箱',
-        level: '强容器/MicroVM 原生',
-        detail:
-          '每项会话均隔离在独立容器或云端 MicroVM 中执行终端、代码与浏览器操作，配合网络隔离开关，彻底杜绝越权访问宿主机文件或横向渗透风险。',
-        defaultPosture: '默认强容器隔离执行，严禁无防护直触宿主机',
-      },
-      permissions: {
-        summary: 'SecurityAnalyzer 风险分级（LOW/MEDIUM/HIGH）+ ConfirmRisky 策略',
-        policyEngine: 'Action 风险评估器 + 可配置 ConfirmationPolicy',
-        detail:
-          '在容器物理隔离之上再加一层语义护栏：SecurityAnalyzer 评估每条 Action 的系统影响，若命中高风险阈值且开启 ConfirmRisky，则暂停等待人工确认。',
-        hilSupport: '支持基于风险分级的暂停审批及在 Web 控制台实时接管容器终端',
-      },
-      scheduling: {
-        summary: 'EventStream 异步事件循环 + 分布式云端多容器并发评测调度',
-        concurrencyModel: '异步事件流 + 云端沙箱池并发编排',
-        detail:
-          '专为无人值守批量软件工程任务优化，支持高并发拉起远程隔离环境运行测试、验证修复并回收 PR 结果。',
-      },
-      memory: {
-        summary: 'Condenser 上下文冷凝器 + 双层持久化 MEMORY.md',
-        persistenceLayer: 'EventStream + LLMSummarizingCondenser + MEMORY.md',
-        detail:
-          'Condenser 解决长程编码过程中海量终端日志撑爆上下文的痛点；双层 Markdown 记忆则将人类可审查的仓库知识点沉淀至跨会话复用。',
-      },
-      multiAgent: {
-        summary: '原生 AgentDelegateAction（CodeAct / Browsing / Verifier 分工委派）',
-        topology: '层次化专职委派（CodeActAgent <-> BrowsingAgent）',
-        detail:
-          '主编码代理可通过委托动作唤起浏览器代理检索在线文档或验证前端页面，并将结构化 Observation 回传主事件流。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '自主 SWE 与基准评测领域标杆平台，V1 SDK 极大降低了将安全沙箱编码能力嵌入自有企业系统的难度。',
-      extensibility: 'openhands.sdk 模块化组件、自定义 Condenser/SecurityAnalyzer/Runtime 与 MCP',
-      dxHighlights: [
-        '开箱自带生产级容器/MicroVM 与浏览器沙箱，安全性无需从零造轮子',
-        'Web 控制台支持逐帧回放 Action/Observation 轨迹、终端输出与浏览器画面',
-        'Condenser 与双层 MEMORY.md 对长程多轮研发任务成本控制显著',
-      ],
-      knownFrictions: [
-        '本地拉起完整 Docker Runtime 镜像体积较大、冷启动耗时显著高于纯 CLI 工具',
-        '对于本地微调单文件的小需求，整体架构与运维组件偏重',
-        '自由编排复杂企业审批状态机不如 LangGraph 直观',
-      ],
-      productionRisk: '极低（容器与 MicroVM 物理隔离+风险分析器双保险）',
-    },
-    bestFor: [
-      '企业级自主研发流水线（自动修 GitHub Issue、全自动测试与跨仓库迁移）',
-      '需要执行不可信代码、操作真实浏览器及跑通完整集成测试的云端任务',
-      '需要安全隔离与可回放审计的无人值守后台研发代理',
-    ],
-    avoidWhen: [
-      '工程师仅希望在本地终端毫秒级启动修改几个文件',
-      '无 Docker/容器化基础设施的轻量端侧环境',
-    ],
-    scores: {
-      sandbox: 5,
-      permissions: 4,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 4,
-      ecosystem: 5,
-      dx: 4,
-    },
-  },
-  {
-    id: 'goose',
-    name: 'Goose',
-    shortName: 'Goose',
-    repo: 'block/goose',
-    maintainer: 'Block / Agentic AI Foundation (Linux Foundation)',
-    category: 'harness',
-    categoryLabel: '编码 Harness',
-    language: 'Rust (oi-kit) + Electron',
+    id: 'mem0',
+    name: 'Mem0',
+    shortName: 'Mem0',
+    repo: 'mem0ai/mem0',
+    maintainer: 'Mem0 AI',
     license: 'Apache-2.0',
-    starTier: '30k+ Stars',
-    starCountNumeric: 30000,
-    tagline: 'Linux 基金会托管的 Rust 原生桌面/CLI 智能体，以全 MCP 扩展、Recipes 与分级审批为核心',
-    paradigm: 'Rust 高性能本地运行时 + MCP 协议中心化架构',
-    paradigmAxisX: 76,
-    paradigmAxisY: 45,
-    architectureSummary:
-      'Goose 底层由 Rust 编写的 oi-kit（Open Intelligence Kit）驱动，提供极低内存开销的状态机、多供应商（85+ LLM）流式适配与高速上下文压缩。所有核心与外设功能（Developer、Memory、Computer Controller 及第三方服务）均抽象为标准 MCP 扩展，并通过 YAML Recipes 实现自动化任务复用。',
-    architectureLayers: [
-      '用户界面层：Rust 原生 CLI 与跨平台 Electron 桌面应用',
-      'oi-kit Rust 内核：状态机引擎、85+ 模型适配、权限模式评估与高速 Compaction',
-      'MCP 扩展总线：Developer / Memory / Computer Controller 内置扩展 + 外部 MCP 服务器',
-      '跨代理编排层：YAML Recipes（参数化配方）+ Subagents MCP + ACP 互联协议',
-    ],
-    codeSnippetTitle: 'Goose · YAML Recipe 参数化工作流与 MCP 权限模式配置',
-    codeSnippet: `# goose run --recipe deploy-check.yaml
-version: "1.0.0"
-title: "发布前健康检查配方"
-instructions: "检查当前分支测试状态并核对最近 GitHub PR 阻塞项"
-extensions:
-  - type: builtin
-    name: developer
-  - type: stdio
-    name: github
-    cmd: npx
-    args: ["-y", "@modelcontextprotocol/server-github"]`,
-    functionalDetails: {
-      builtInTools:
-        '内置 Developer（文件读写/Shell/编辑器）、Memory、Computer Controller 等原生扩展，其余所有能力（GitHub、K8s、Slack、数据库等）均通过标准 MCP（stdio / SSE / Streamable HTTP）无缝热插拔',
-      sandboxBackend:
-        '本机原生运行优先，无内建 OS 容器沙箱；企业或个人如需隔离运行，通常结合 Nix Flakes 或 Docker DevContainer 封装启动环境',
-      guardrailsAndLoops:
-        '支持三种全局权限模式（Manual / Smart / Autonomous），并在工具粒度提供 Always Allow（只读免批）、Ask Before（变更操作弹窗确认）与 Never Allow（硬性禁用）三档精确开关',
-      rollbackAndBranching:
-        '支持本地会话历史持久化与恢复；代码修改回滚主要依托 Git 工具本身而非内建 Shadow-Git 快照层',
-      contextCompaction:
-        '在 oi-kit Rust 内核中实现高性能会话历史压缩（Compaction），在超长运维排障会话接近窗口上限时自动摘要早期里程碑与冗长输出',
-      longTermMemoryGovernance:
-        '通过内置 Memory MCP 扩展将用户偏好、项目高频命令与经验知识持久化至本地文件/SQLite 存储，支持跨会话自动检索注入',
-      schedulingAndSteering:
-        '支持将复杂操作流固化为参数化 YAML Recipe（goose run --recipe）实现 CLI/CI 无人值守跑批；依托 Rust Tokio 异步引擎并发调用多个 MCP 工具',
-      serverAndHeadlessApi:
-        '支持桌面 GUI、CLI 交互与 Headless Recipe 批处理执行，并通过开放的 ACP（Agent Client Protocol）与外部系统及代理网格通信',
-    },
-    capabilities: {
-      sandbox: {
-        summary: '本地原生执行优先；需隔离时配合 Nix Flakes 或 Docker 容器封装',
-        level: '宿主直跑 (BYOE)',
-        detail:
-          'Goose 的设计目标是充当工程师本机的全能自动化助手，直接触达本地 CLI、IDE 与内网工具；高风险环境建议在容器中运行 Goose 本身。',
-        defaultPosture: '本机直接执行，依靠工具级审批降低误操作风险',
-      },
-      permissions: {
-        summary: '三档模式（Manual/Smart/Autonomous）+ 逐工具 Always/Ask/Never 策略',
-        policyEngine: 'MCP 工具级分级授权表',
-        detail:
-          'Smart 模式下自动放行只读工具（Always Allow），对修改文件或执行 Shell 等写操作弹窗询问（Ask Before），高危工具可设为 Never Allow 彻底屏蔽。',
-        hilSupport: '原生支持桌面端与 CLI 工具执行前审批弹窗及中断控制',
-      },
-      scheduling: {
-        summary: 'Rust Tokio 异步并发 + YAML Recipe 可复用工作流跑批',
-        concurrencyModel: 'Tokio 异步引擎 + 参数化 Recipe / Sub-recipes',
-        detail:
-          '工程师可将高频排障与发布流程编写为 YAML Recipe，既可在桌面端一键触发，也能在 CI/CD 或定时任务中以无头模式批量执行。',
-      },
-      memory: {
-        summary: 'Rust 原生高速 Compaction + 内置 Memory MCP 本地持久库',
-        persistenceLayer: '本地会话记录 + Memory MCP 持久存储',
-        detail:
-          '在 Rust 层完成极低开销的上下文摘要压缩；内置 Memory 扩展让常用环境知识得以跨会话沉淀。',
-      },
-      multiAgent: {
-        summary: 'Subagents MCP 工具集与 Sub-recipes 委派 + ACP 网格互联',
-        topology: 'Recipe 子任务委派 + ACP 跨代理协议',
-        detail:
-          '通过 Subagents MCP 配置专门的后端、数据库或安全子代理，结合 Recipes 实现顺序或并行分派，并可通过 ACP 接入更大规模多智能体系统。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '由 Linux 基金会 AAIF 中立托管并采用 Apache-2.0 协议，企业法务接受度极高；拥有庞大的官方与社区 MCP 扩展及 Recipe 模板库。',
-      extensibility: '全量基于 MCP 标准扩展 + 参数化 YAML Recipes',
-      dxHighlights: [
-        'Rust 内核带来极快启动速度与极低内存占用，桌面端 GUI 体验友好',
-        'Recipe 机制将提示词、MCP 依赖与参数打包为可版本控制的 YAML 文件，极易在团队内推广',
-        'Apache-2.0 + Linux 基金会中立治理消除了大厂锁定顾虑',
-      ],
-      knownFrictions: [
-        '缺乏内建 OS 级文件/进程沙箱，全自动模式下对宿主机依赖较高',
-        '深度魔改内核循环需要编写 Rust 代码，不如 TypeScript 的 Pi/dsh 轻量灵活',
-        '复杂有环多智能体编排能力弱于 LangGraph 与 AutoGen',
-      ],
-      productionRisk: '中（本地人机协同安全性高；无头自动化建议套壳容器或开启 Never Allow 白名单）',
-    },
-    bestFor: [
-      '需要打通代码库、K8s、Jira、数据库等内网工具链的本地 DevOps / SRE 运维与全栈研发',
-      '对 Apache-2.0 开源合规性与 Linux 基金会托管有硬性要求的企业',
-      '偏好桌面 GUI 与标准化 YAML Recipe 复用团队工作流的组织',
-    ],
-    avoidWhen: [
-      '需要极其复杂的有环条件状态机与跨天级数据库断点挂起',
-      '需要在云端批量隔离执行不可信代码仓库',
-    ],
-    scores: {
-      sandbox: 2,
-      permissions: 4,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 3,
-      ecosystem: 5,
-      dx: 5,
-    },
-  },
-  {
-    id: 'langgraph',
-    name: 'LangGraph',
-    shortName: 'LangGraph',
-    repo: 'langchain-ai/langgraph',
-    maintainer: 'LangChain',
-    category: 'orchestration',
-    categoryLabel: '通用编排',
     language: 'Python / TypeScript',
-    license: 'MIT',
-    starTier: '25k+ Stars (生态百万级安装)',
-    starCountNumeric: 110000,
-    tagline: '有向有环状态图引擎，定义生产级确定性流转、Superstep 并发与跨天断点挂起恢复标准',
-    paradigm: '有向有环状态机（Stateful Cyclic Graph）',
-    paradigmAxisX: 12,
-    paradigmAxisY: 62,
-    architectureSummary:
-      'LangGraph 将智能体工作流显式建模为 StateGraph（节点 Node + 条件边 Edge + 强类型 State Reducer）。底层采用受 Google Pregel 启发的 Superstep 执行模型，配合 Checkpointer（PostgreSQL/Redis）实现每一步自动落盘快照、时间旅行回溯与跨天级 Human-in-the-Loop 挂起恢复。',
-    architectureLayers: [
-      '编排定义层：StateGraph / Functional API（Nodes + Conditional Edges + Subgraphs）',
-      '状态与持久化层：Typed State Reducers + Checkpointer（Postgres / Redis / SQLite）+ BaseStore',
-      '并发与控制原语：Pregel Superstep 并行执行 + Send 动态扇出 + Command(goto=...)',
-      '运维观测层：LangGraph Platform 队列服务 + LangSmith 全链路 Trace 与 Studio 可视化调试',
-    ],
-    codeSnippetTitle: 'LangGraph · Send 动态并发扇出、Checkpointer 快照与 interrupt 挂起',
-    codeSnippet: `from langgraph.graph import StateGraph
-from langgraph.types import interrupt, Command, Send
-
-def fan_out_tasks(state):
-    return [Send("worker_node", {"item": item}) for item in state["items"]]
-
-def human_gate(state):
-    approved = interrupt({"pending_action": state["action"]})
-    return Command(goto="execute" if approved else "revise")`,
-    functionalDetails: {
-      builtInTools:
-        '不预设特定编码或终端工具；通过 @tool 装饰器、ToolNode 及 langchain-mcp-adapters 接入任意业务 API 与 MCP 工具',
-      sandboxBackend:
-        '纯编排引擎（BYOE），无内置沙箱；若业务节点需运行生成代码，开发者需在 Node 内显式调用 E2B、Modal、Pyodide 或自建 Docker SDK',
-      guardrailsAndLoops:
-        '支持节点级 interrupt() 动态断点挂起与 recursion_limit 最大步数熔断；敏感节点可在执行前将完整 State 序列化入库等待外部系统回调唤醒',
-      rollbackAndBranching:
-        '业界最强的 Checkpointer 状态时间旅行（Time-Travel）：每次 Superstep 均有唯一 checkpoint_id，支持回溯任意历史节点、人工篡改 State 后派生新分支重跑',
-      contextCompaction:
-        '通过 State Reducer 与 RemoveMessage / trim_messages 或自定义摘要节点精细控制历史消息裁剪，完全由开发者按业务规则编写',
-      longTermMemoryGovernance:
-        '明确区分短期线程记忆（Thread-scoped Checkpointer）与跨线程长期语义记忆（BaseStore，支持 Namespace 隔离与向量检索），适合多租户用户画像沉淀',
-      schedulingAndSteering:
-        '基于 Pregel 模型按 Superstep 推进，同层多节点自动并行；Send() API 支持运行时动态 Map-Reduce 扇出 N 个子任务并汇总；支持流式推送节点状态与 Token',
-      serverAndHeadlessApi:
-        '可通过 LangGraph Platform（或自托管 FastAPI/Express）暴露具备后台队列、Cron 定时任务、Webhook 与流式恢复能力的无头 API 服务',
-    },
-    capabilities: {
-      sandbox: {
-        summary: '编排内核与执行环境解耦（BYOE），需业务节点自接 E2B/Docker',
-        level: '宿主直跑 (BYOE)',
-        detail:
-          '专注于图状态流转与持久化的可靠性，不绑定任何代码执行器，生产环境执行不受信任脚本需显式对接外部沙箱 SDK。',
-        defaultPosture: '纯应用层编排进程，安全性取决于具体 Tool 节点实现',
-      },
-      permissions: {
-        summary: '图级 interrupt() 跨天级断点挂起恢复 + recursion_limit 熔断',
-        policyEngine: '状态机显式人工审批节点（interrupt / Command）',
-        detail:
-          '相比简单的命令行 Y/N 阻塞，LangGraph 的 interrupt() 能将状态机完整持久化进 PostgreSQL，即使审批人在三天后于 OA 系统点击同意，系统仍能从断点精确续跑。',
-        hilSupport: '原生支持跨天级异步审批、人工修改中间状态（State）与时间旅行重放',
-      },
-      scheduling: {
-        summary: 'Pregel Superstep 同步超步并发 + Send 动态 Map-Reduce 扇出',
-        concurrencyModel: '超步并发 + 动态图分支扇出 + 平台后台队列',
-        detail:
-          '在同一 Superstep 中活跃的多个独立节点会自动并发执行；利用 Send 可根据上游列表长度动态生成并行子任务节点，兼顾高并发与状态合并的确定性。',
-      },
-      memory: {
-        summary: '线程级 Checkpointer（支持 Time-Travel）+ 跨线程 BaseStore 语义库',
-        persistenceLayer: 'PostgresSaver / RedisSaver + BaseStore (Namespace + Vector)',
-        detail:
-          '短期对话与中间变量按 thread_id 自动版本化落盘；长期记忆通过独立的 Store 按命名空间管理跨会话事实与用户偏好。',
-      },
-      multiAgent: {
-        summary: '原生支持 Supervisor、Swarm 移交（Handoff）、层级子图等任意拓扑',
-        topology: '全拓扑自由定制（Supervisor / Swarm / Subgraphs / Map-Reduce）',
-        detail:
-          '通过 Command(goto=...) 实现极干净的智能体间控制权移交（Handoff），并用 Subgraph 严格隔离各子代理的私有中间状态避免上下文串味。',
-      },
-    },
-    maturityAndDx: {
-      ecosystemSummary:
-        '企业级复杂 Agent 工作流编排的事实行业标准，Python 与 TypeScript 双端功能齐备，配套 LangSmith 评估追踪与 LangGraph Studio 可视化调试。',
-      extensibility: '自定义 Node/Edge/Reducer、BaseStore 后端、Checkpointer 驱动与 MCP 适配器',
-      dxHighlights: [
-        '对每一步跳转拥有绝对确定性控制，彻底消除黑盒自主循环在关键业务中的不可控风险',
-        'Time-Travel 状态回放与 Studio 图谱可视化极大简化复杂分叉逻辑的排错',
-        '短/长期记忆分层与跨天异步中断恢复直击严肃企业生产痛点',
-      ],
-      knownFrictions: [
-        '样板代码明显多于 CrewAI 或 Pi，简单任务也需定义 TypedDict State 与图拓扑',
-        '不自带代码编辑、LSP 或开箱即用容器沙箱，不适合直接当作终端写代码助手',
-        '概念体系较庞大（State/Reducer/Send/Command/Store），团队上手需一定培训成本',
-      ],
-      productionRisk: '极低（针对确定性业务流与企业审批场景已是成熟工业级方案）',
-    },
-    bestFor: [
-      '金融审核、供应链决策、复杂 RAG 检索与客服工单等要求强确定性与审计追溯的生产系统',
-      '需要跨小时/跨天人工审批挂起（interrupt）及多路动态 Map-Reduce 并发的业务流',
-      '已有成熟研发团队、希望 100% 掌控每个条件分支与状态合并逻辑的系统',
-    ],
-    avoidWhen: [
-      '只想在本地终端快速安装一个开箱即用的编码助手',
-      '追求极简几行代码快速验证灵感的小型个人脚本',
-    ],
-    scores: {
-      sandbox: 2,
-      permissions: 5,
-      scheduling: 5,
-      memory: 5,
-      multiAgent: 5,
-      ecosystem: 5,
-      dx: 3,
-    },
-  },
-  {
-    id: 'crewai',
-    name: 'CrewAI',
-    shortName: 'CrewAI',
-    repo: 'crewAIInc/crewAI',
-    maintainer: 'CrewAI Inc.',
-    category: 'orchestration',
-    categoryLabel: '通用编排',
-    language: 'Python',
-    license: 'MIT',
-    starTier: '45k+ Stars',
-    starCountNumeric: 45000,
-    tagline: '以角色团队（Crews）与事件控制流（Flows）双引擎为核心的多智能体业务编排框架',
-    paradigm: '角色扮演团队（Crews）+ 轻量事件流（Flows）混合架构',
-    paradigmAxisX: 52,
+    category: 'pg-vector-fs',
+    categoryLabel: '事实抽取 / 混合检索中间件',
+    starTier: '69.8k Stars',
+    starCountNumeric: 69817,
+    tagline: '高普及度通用记忆中间件：两阶段 LLM 事实提取 + ADD/UPDATE/DELETE/NOOP 增量消解',
+    paradigm: 'Fact-Extraction + Pluggable Vector/Entity Store',
+    paradigmAxisX: 28,
     paradigmAxisY: 36,
-    architectureSummary:
-      'CrewAI 完全独立于 LangChain 构建，采用组织学“团队协作”隐喻降低多智能体设计门槛：由 Crews 承担高自由度的多角色协作（Sequential / Hierarchical），并引入事件驱动的 Flows（@start / @listen / @router）补齐精确分支控制、状态持久化与多 Crew 串联能力。',
-    architectureLayers: [
-      '配置与角色层：YAML/Python 声明 Agent（Role/Goal/Backstory）与 Task（Pydantic 结构化产出）',
-      '双编排引擎：Crews（Sequential / Hierarchical 自主协作）+ Flows（事件驱动状态路由）',
-      '记忆与知识层：内置 Short-Term (Chroma) / Long-Term (SQLite) / Entity Memory + Knowledge 源',
-      '工具与执行层：CrewAI Tools 生态 + CodeInterpreterTool（可选 Docker）+ MCP 集成',
-    ],
-    codeSnippetTitle: 'CrewAI · Flows 事件路由结合角色团队与 Docker 代码解释器',
-    codeSnippet: `from crewai.flow.flow import Flow, listen, router, start
-from crewai import Agent, Crew
-
-class ResearchFlow(Flow):
-    @start()
-    def gather(self):
-        return research_crew.kickoff(inputs={"topic": "Agent Sandbox"})
-
-    @router(gather)
-    def check_quality(self, result):
-        return "publish" if result.score >= 8 else "revise"`,
-    functionalDetails: {
-      builtInTools:
-        '内置数十种开箱即用业务工具（网页抓取、Serper 搜索、PDF/CSV RAG 检索、文件读写、DirectorySearch 等）及可选容器化的 CodeInterpreterTool，同时支持 MCP 工具挂载',
-      sandboxBackend:
-        '常规工具运行于宿主 Python 进程；仅当显式开启 allow_code_execution=True（且保持 unsafe_mode=False）时，CodeInterpreterTool 会拉起本地 Docker 容器隔离执行动态代码',
-      guardrailsAndLoops:
-        '支持 Task 级 guardrail 校验函数（校验失败自动要求模型重写）、max_iter / max_rpm 迭代与速率熔断，以及 human_input=True 人工审阅介入',
-      rollbackAndBranching:
-        'Flows 支持 @persist 装饰器持久化 Flow 状态至数据库以支持断点恢复；传统 Crew 内部过程偏黑盒循环，缺乏细粒度节点级时间旅行',
-      contextCompaction:
-        '通过 respect_context_window=True 在单次 Task 执行逼近模型上下文限制时自动总结压缩中间记忆与观察历史，防止超窗报错',
-      longTermMemoryGovernance:
-        '设置 memory=True 即可零配置启用三层记忆：短期记忆（ChromaDB RAG）、长期记忆（SQLite 存储历史任务评分与经验教训）及实体记忆（自动抽取跟踪人物/系统/概念）',
-      schedulingAndSteering:
-        '支持 Process.sequential、Process.hierarchical（由 Manager LLM 动态分发）、Task 级 async_execution=True 异步并发，以及 Flows 事件驱动调度与 kickoff_async()',
-      serverAndHeadlessApi:
-        '可通过 CrewAI Enterprise 控制台、Webhook 触发器或 FastAPI 封装提供服务化部署与可视化跟踪面板',
+    scores: {
+      extraction: 4.5,
+      retrieval: 4.0,
+      temporal: 3.0,
+      storageFlex: 5.0,
+      contextEfficiency: 4.0,
+      ecosystem: 5.0,
+      dx: 5.0,
+    },
+    storageProfile: {
+      primaryEngine: 'Qdrant / PGVector / 20+ 可插拔向量库 + SQLite 审计日志',
+      pgSupport: '原生支持（mem0/vector_stores/pgvector.py，支持 HNSW / IVFFlat / DiskANN）',
+      neo4jSupport: '社区版偏向量与实体向量集合；完整 Neo4j 图谱记忆主要面向企业/托管栈',
+      vectorAndFsSupport: '支持 Qdrant、Milvus、Chroma、Redis、Valkey、Supabase、Elasticsearch 等 25+ 后端',
+      deploymentFootprint: '极低：pip install mem0ai 即可本地直跑，或对接现有 Postgres/Qdrant',
     },
     capabilities: {
-      sandbox: {
-        summary: '业务工具宿主直跑；CodeInterpreterTool 可选启用 Docker 容器隔离',
-        level: '宿主直跑 (BYOE)',
+      memoryModel: {
+        level: 'User / Agent / Run 三级作用域',
+        summary: '以原子化自然语言事实（Fact）+ 实体向量关联为核心，配合 SQLite 变更历史表',
         detail:
-          '主要面向信息检索、文本加工与 API 集成等业务流程，仅代码解释器提供标准 Docker 隔离选项。',
-        defaultPosture: 'Python 宿主进程直跑，高危系统操作需由工具权限与 guardrails 限制',
+          '每条记忆存储为带向量 Embedding、hash、created_at/updated_at、expiration_date 与 user_id/agent_id/run_id 过滤键的 Payload。',
       },
-      permissions: {
-        summary: 'Task 级 guardrail 校验 + human_input=True 审阅 + max_iter 限流',
-        policyEngine: 'Task 级校验回调与迭代上限控制',
+      ingestion: {
+        level: '两阶段 LLM 决策管线',
+        summary: 'Extract Facts → Top-5 相似记忆召回 → LLM 判定 ADD / UPDATE / DELETE / NOOP',
         detail:
-          '虽然没有文件名或命令前缀级的精细策略表，但通过 Task guardrail 函数可对模型最终输出的格式、合规性与内容安全做自动把关并在不通过时触发自重试。',
-        hilSupport: '支持 Task 提交前暂停等待人类反馈（human_input=True）与修改意见注入',
+          '写入时先抽取事实，再检索库中相似旧记忆作为上下文，交由 LLM 决定新增、合并覆盖、逻辑删除或跳过，避免冗余堆积。',
       },
-      scheduling: {
-        summary: 'Sequential / Hierarchical 团队流程 + Flows @listen/@router 事件驱动',
-        concurrencyModel: 'async_execution 任务并发 + Flows 异步状态路由',
+      retrieval: {
+        level: 'Vector + Entity Store 混合',
+        summary: '主向量召回 + 可选 Reranker 重排 + entity_store 关联记忆扩展',
         detail:
-          'Flows 的引入弥补了早期版本难做复杂条件分支的短板，使多 Crew 编排、循环重试与并行收集数据变得简洁高效。',
+          '支持基于 user_id/agent_id/run_id 与 metadata 的精确过滤检索，并自动剔除超过 expiration_date 的过期条目。',
       },
-      memory: {
-        summary: '一键启用三层记忆（Chroma 短期 / SQLite 长期 / 实体记忆）+ 自动超窗摘要',
-        persistenceLayer: 'ChromaDB + SQLite3 + respect_context_window 压缩',
+      temporalAndConflict: {
+        level: '覆盖更新型消解',
+        summary: '通过 UPDATE/DELETE 直接修正冲突事实，并在 SQLite 记录前值与后值审计轨迹',
         detail:
-          '开发体验上记忆集成度极高，无需手工拼装向量数据库即能让团队在多次运行中积累“避坑经验”。',
+          '默认采用现状覆盖策略以控制检索体积，对历史“当时真实但现已失效”的多跳时序追溯弱于双时态图谱。',
       },
-      multiAgent: {
-        summary: '以角色团队协作为核心设计，支持自主委派（Delegation）与管理者调度',
-        topology: '顺序流水线 / 管理者-执行者层级树 / Flows 多团队串联',
+      multiAgentAndIsolation: {
+        level: 'Session Scope 隔离',
+        summary: '通过 user_id / agent_id / run_id 组合键实现多租户与跨 Agent 共享隔离',
         detail:
-          '当 allow_delegation=True 时，成员可在执行中自主向团队内其他专家提问或转交子任务；Hierarchical 模式由 Manager LLM 负责全局分工与验收。',
+          '所有向量读写均强制校验至少存在一个作用域标识，并支持 project 级自定义提取 Prompt 与敏感字段脱敏。',
       },
     },
+    functionalDetails: {
+      memoryHierarchy:
+        '围绕 user_id（长期画像）、agent_id（智能体角色知识）与 run_id（单次会话/任务轨迹）三层命名空间建模；同时维护独立的 entity_store 向量集合记录实体到 linked_memory_ids 的映射。',
+      extractionPipeline:
+        'Memory.add() 在 infer=True 时调用 LLM 将原始对话切片提炼为独立事实数组，并行生成 Embedding；当 infer=False 时支持跳过抽取直写向量库，降低批导入延迟。',
+      conflictAndTemporal:
+        '先对每条新事实执行 top-5 向量相似检索，再将新旧事实交给第二轮 LLM 输出 ADD/UPDATE/DELETE/NOOP 动作并映射整数临时 ID 防幻觉；每次变更同步写入 SQLiteManager.add_history()。',
+      retrievalAndReranking:
+        'Memory.search() 对查询做 Embedding 后调用底层 vector_store.search()，过滤 payload_is_expired 过期项，并可配置 Cohere / SentenceTransformer / LLM Reranker 二次精排。',
+      consolidationAndDecay:
+        '主要依赖写入期即时合并（UPDATE）与 TTL expiration_date 软过期，无后台重计算 Mental Model 或异步社区聚类机制，结构轻量但依赖写入期 LLM 延迟。',
+      storageAndIndexing:
+        'mem0/vector_stores/pgvector.py 支持 HNSW（m/ef_construct）、IVFFlat 与 pgvectorscale DiskANN 索引；SQLiteManager 默认本地落盘变更历史；可无缝替换 Qdrant/Milvus/Redis。',
+      isolationAndMultiAgent:
+        '_build_filters_and_metadata() 将 user_id/agent_id/run_id 注入向量 payload 并做严格 scope 隔离，不同 Agent 可通过共享同一 user_id 实现跨智能体画像协同。',
+      servingAndProtocols:
+        '提供同步 Memory 与全异步 AsyncMemory 双客户端、TypeScript SDK、REST Server 与 MCP 集成能力，接入成本行业最低。',
+    },
+    architectureSummary:
+      'Mem0 将“记忆写入”抽象为面向应用层的两阶段 LLM 事实精炼与增量状态机（ADD/UPDATE/DELETE/NOOP），并将向量持久化解耦为 25+ 可插拔适配器，以极低的心智负担成为个性化对话记忆的事实标准。',
+    architectureLayers: [
+      'API 与作用域层：Memory / AsyncMemory 校验 user_id / agent_id / run_id 与敏感字段过滤',
+      '事实提炼与消解层：LLM Fact Extractor + Top-5 相似检索 + ADD/UPDATE/DELETE/NOOP 决策器',
+      '实体索引层：entity_store 向量集合按 0.95 相似度阈值归一化实体并维护 linked_memory_ids',
+      '可插拔存储与审计层：PGVector / Qdrant / Milvus / Redis 向量存储 + SQLiteManager 变更历史库',
+    ],
+    codeSnippetTitle: 'mem0/memory/main.py — 两阶段事实消解与实体关联核心流',
+    codeSnippet: `from mem0 import Memory
+
+m = Memory.from_config({
+    "vector_store": {
+        "provider": "pgvector",
+        "config": {"host": "localhost", "port": 5432, "dbname": "agent_mem", "hnsw": True}
+    }
+})
+# 内部执行: 1) Fact Extraction -> 2) Search Top-5 -> 3) ADD/UPDATE/DELETE/NOOP -> 4) _upsert_entity
+m.add(messages, user_id="u_1024", metadata={"source": "support_chat"})
+hits = m.search("用户最近迁移到哪个数据库？", user_id="u_1024", limit=5)`,
     maturityAndDx: {
-      ecosystemSummary:
-        '商业化推进与企业模板生态最完善的多智能体框架之一，拥有 CrewAI Enterprise 云平台与海量行业开箱用例。',
-      extensibility: 'BaseTool 自定义工具、YAML 团队配置、Flows 装饰器与 MCP 接入',
+      ecosystemSummary: '接近 7 万 Star，生态最庞大、向量后端覆盖最全，几乎被所有主流 Agent 框架原生集成。',
+      extensibility: '支持自定义 Fact Extraction / Update Prompt、自定义 Reranker 与 Custom VectorStore 适配器。',
       dxHighlights: [
-        '概念直观且 YAML 化程度高，非底层架构师也能在半小时内构建可演示的多智能体团队',
-        'memory=True 与内置 Knowledge 源省去了大量 RAG 与向量存储的样板搭建工作',
-        'Flows + Crews 组合兼顾了原型敏捷度与上线所需的确定性分支控制',
+        '5 行代码即可完成接入，Python/TS API 极简直观，文档与示例极其丰富。',
+        '支持 PGVector（含 HNSW/DiskANN）与本地 SQLite 零额外中间件快速验证。',
       ],
       knownFrictions: [
-        '角色扮演 Prompt 冗长且自主委派易引发无效“来回沟通”，Token 消耗波动较大',
-        '缺乏文件/命令级细粒度权限策略与原生终端交互（不适合做编码 Harness）',
-        '高度封装的隐式 Prompt 在深度排错时不如 LangGraph 直观透明',
+        '每次 add() 默认触发两轮串行 LLM 调用（抽取 + 消解），高频写入吞吐受限且 Token 成本较高。',
+        '开源核心以扁平事实为主，复杂多跳关系与“历史时点真相”追溯能力弱于 Graphiti/Hindsight。',
       ],
-      productionRisk: '中（非常适合研究分析与内容/业务流自动化；不建议直接赋予宿主机运维写权限）',
+      productionRisk: '高并发场景需开启异步队列包装 add()，并显式配置 expiration_date 与定期清理防向量膨胀。',
     },
-    bestFor: [
-      '行业研究、竞品分析、内容生产审校、销售线索研判等多角色协作场景',
-      '需要在几天内完成多智能体 PoC 验证并平滑过渡到 Flows 编排的敏捷团队',
-      '希望开箱即得记忆系统与结构化 Pydantic 输出的 Python 工程团队',
-    ],
-    avoidWhen: [
-      '需要逐行控制文件 Diff、LSP 诊断与本地 Shell 命令的软件工程编码场景',
-      '要求微秒级低延迟或严格每一步确定性合规审计的金融核心交易流',
-    ],
-    scores: {
-      sandbox: 2,
-      permissions: 3,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 5,
-      ecosystem: 5,
-      dx: 5,
-    },
+    bestFor: ['跨会话用户画像与偏好个性化', '已有 PGVector/Qdrant 底座的快速记忆增强', '轻量级客服/助手记忆层'],
+    avoidWhen: ['需要严格双时态历史真相审计（当时对 vs 现在对）', '重度多跳代码/文档知识图谱推理'],
   },
   {
-    id: 'autogen',
-    name: 'AutoGen / MS Agent Framework',
-    shortName: 'AutoGen',
-    repo: 'microsoft/autogen',
-    maintainer: 'Microsoft Research & Azure',
-    category: 'orchestration',
-    categoryLabel: '通用编排',
-    language: 'Python / .NET (C#)',
-    license: 'MIT (代码) / CC-BY-4.0',
-    starTier: '50k+ Stars',
-    starCountNumeric: 52000,
-    tagline: '基于异步 Actor 消息总线与对话拓扑的企业级多智能体运行时，统一 Python 与 .NET 生态',
-    paradigm: '异步事件驱动 Actor + 对话式多智能体拓扑',
-    paradigmAxisX: 35,
-    paradigmAxisY: 66,
-    architectureSummary:
-      'AutoGen v0.4 完成了向全异步事件驱动分层架构（Core Actor 层 + AgentChat 高阶层 + Extensions 扩展层）的彻底重构，并正与 Semantic Kernel 融汇为统一的 Microsoft Agent Framework。Core 层支持跨进程/跨语言 Pub-Sub 消息调度，AgentChat 则沉淀了群聊、辩论与 Magentic-One 规划账本拓扑。',
-    architectureLayers: [
-      'Core Actor 运行时：异步消息传递、主题 Pub/Sub 路由、分布式跨进程/跨语言扩展',
-      'AgentChat 协作层：AssistantAgent、UserProxyAgent 与 RoundRobin/Selector/Swarm/Magentic-One',
-      '安全与沙箱执行层：DockerCommandLineCodeExecutor / Azure Container Apps 动态会话沙箱',
-      '企业治理观测层：.NET + Python 统一 Middleware 拦截器、OpenTelemetry 追踪与 AutoGen Studio',
-    ],
-    codeSnippetTitle: 'AutoGen v0.4 · Docker 沙箱执行器、Termination 条件与群聊调度',
-    codeSnippet: `from autogen_agentchat.agents import AssistantAgent
-from autogen_agentchat.teams import SelectorGroupChat
-from autogen_agentchat.conditions import MaxMessageTermination, TextMentionTermination
-from autogen_ext.code_executors.docker import DockerCommandLineCodeExecutor
-
-executor = DockerCommandLineCodeExecutor(image="python:3.12-slim")
-team = SelectorGroupChat(
-    [coder_agent, reviewer_agent],
-    model_client=client,
-    termination_condition=TextMentionTermination("APPROVE") | MaxMessageTermination(12)
-)`,
-    functionalDetails: {
-      builtInTools:
-        '内置通用 FunctionTool 封装、代码执行器工具、Magentic-One 多模态网页冲浪/文件冲浪代理工具集以及 autogen_ext.tools.mcp 原生 MCP Workbench',
-      sandboxBackend:
-        '将 CodeExecutor 作为一等公民抽象：内置 LocalCommandLineCodeExecutor、DockerCommandLineCodeExecutor（隔离容器运行模型生成脚本）及 Azure Container Apps 无服务器动态会话沙箱',
-      guardrailsAndLoops:
-        '通过组合式 TerminationCondition（如 MaxMessageTermination、TokenUsageTermination、HandoffTermination）严格防止群聊无限循环；支持 UserProxyAgent 拦截审批与企业 Middleware 中间件过滤',
-      rollbackAndBranching:
-        '所有 Agent 与 Team 均实现 save_state() / load_state() JSON 状态序列化，支持挂起保存完整团队记忆与会话进度并在后续进程恢复',
-      contextCompaction:
-        '提供 BufferedChatCompletionContext、HeadAndTailChatCompletionContext 与 TokenLimitedChatCompletionContext 等可插拔上下文窗口裁剪器',
-      longTermMemoryGovernance:
-        'Core 与 AgentChat 暴露标准 Memory 协议（update_context / query），官方提供 ListMemory、ChromaDBVectorMemory、RedisMemory 与 Mem0 适配器',
-      schedulingAndSteering:
-        'Core 层依托分布式 Actor 事件订阅实现高并发异步调度；AgentChat 层支持轮询、LLM 动态选人（SelectorGroupChat）、Swarm 控制权移交及 Magentic-One 双账本动态规划重调度',
-      serverAndHeadlessApi:
-        '配套 AutoGen Studio（低代码可视化调试与 API 导出）、gRPC 分布式 Worker 运行时与 Microsoft Agent Framework 企业服务端托管能力',
+    id: 'hindsight',
+    name: 'Hindsight',
+    shortName: 'Hindsight',
+    repo: 'vectorize-io/hindsight',
+    maintainer: 'Vectorize.io',
+    license: 'MIT',
+    language: 'Python (FastAPI / asyncpg)',
+    category: 'pg-vector-fs',
+    categoryLabel: '单库 PG 学习型记忆引擎',
+    starTier: '64.3k Stars',
+    starCountNumeric: 64342,
+    tagline: '全栈押注 PostgreSQL 单库的“会学习”记忆引擎：Retain / Recall / Reflect 与 TEMPR 四路召回',
+    paradigm: 'Single-DB PostgreSQL (pgvector + tsvector + Recursive CTE) + Mental Models',
+    paradigmAxisX: 62,
+    paradigmAxisY: 88,
+    scores: {
+      extraction: 5.0,
+      retrieval: 5.0,
+      temporal: 4.5,
+      storageFlex: 3.5,
+      contextEfficiency: 4.5,
+      ecosystem: 4.5,
+      dx: 4.5,
+    },
+    storageProfile: {
+      primaryEngine: 'PostgreSQL 单库统一底座（asyncpg + pgvector + tsvector + JSONB + Recursive CTE）',
+      pgSupport: '深度原教旨主义 PG 架构：分 fact_type 部分 HNSW 索引、GIN 全文索引、递归 CTE 图遍历与只读副本分流',
+      neo4jSupport: '有意拒绝 Neo4j 等独立图库，所有实体共现/因果/时序图均以 memory_links 关系表 + 递归 CTE 实现',
+      vectorAndFsSupport: 'pgvector（支持 vchord / HNSW partial index），配合 Alembic 精细化索引迁移体系',
+      deploymentFootprint: '极简生产运维：只需一个 PostgreSQL（支持 pgvector），单连接串解决向量、全文、图与事务',
     },
     capabilities: {
-      sandbox: {
-        summary: '内置 Docker 执行器与 Azure Container Apps 动态云端沙箱抽象',
-        level: 'OS 内核/插件可扩展隔离',
+      memoryModel: {
+        level: '三层认知金字塔',
+        summary: 'Raw Facts（world / experience）→ Consolidated Observations → Pre-computed Mental Models',
         detail:
-          '极早确立了模型生成代码必须在隔离执行器中运行的规范，通过替换 CodeExecutor 实例即可从本地容器平滑切换到 Azure 云端动态沙箱。',
-        defaultPosture: '支持显式选择 Local 或 Docker 执行器，生产建议强制 Docker/Azure 沙箱',
+          '底层按 world（外部事实）、experience（Agent 经历）、observation（归纳信念）区分，顶层沉淀结构化 Mental Model 宏观认知。',
       },
-      permissions: {
-        summary: 'UserProxyAgent 接管 + Middleware 拦截 + 组合式 Termination 熔断',
-        policyEngine: '消息拦截中间件 + 组合式终止条件（TerminationCondition）',
+      ingestion: {
+        level: 'Retain 结构化管线',
+        summary: 'fact_extraction + 实体消歧 + 时序/因果链接构建 + 批处理 Embedding',
         detail:
-          '允许用布尔逻辑组合多种熔断条件（消息数、Token 上限、特定关键词、人工移交），并在 Middleware 层完成鉴权、敏感信息脱敏与工具阻断。',
-        hilSupport: '原生支持 UserProxyAgent 在任意轮次介入对话或通过 HandoffTermination 交还人类',
+          '写入阶段在事务内完成事实切片、实体标签归并、causal_links 与 temporal 区间解析，并投递后台巩固队列。',
       },
-      scheduling: {
-        summary: 'Actor 异步事件总线 + SelectorGroupChat / Magentic-One 规划账本',
-        concurrencyModel: '分布式 Actor Pub-Sub 并发 + 群聊动态发言调度',
+      retrieval: {
+        level: 'TEMPR 四路并行 + RRF',
+        summary: 'pgvector 部分 HNSW 语义 + tsvector BM25 + 递归 CTE 图遍历 + 时间范围检索 → RRF + Cross-Encoder',
         detail:
-          '既能由分布式 Actor 处理高吞吐异步事件流，也能通过 Magentic-One 的任务账本（Task Ledger）与进度账本（Progress Ledger）在任务卡壳时自动重新规划调度策略。',
+          '使用 UNION ALL 按 fact_type 拆分子查询以激活部分 HNSW 索引，避免 PARTITION BY 引发全表扫描，再经 Cross-Encoder 精排。',
       },
-      memory: {
-        summary: '可插拔 Memory 协议 + save_state/load_state + 上下文裁剪器',
-        persistenceLayer: 'save_state 状态字典 + Chroma/Redis Memory + Context 裁剪器',
+      temporalAndConflict: {
+        level: '非破坏式观察演化',
+        summary: '不粗暴覆盖旧事实，而是在 Consolidation 中形成带引文与失效标记的 Observation 历史',
         detail:
-          '上下文窗口策略与长期 Memory 存储解耦，方便企业根据模型成本和窗口大小灵活配置 Head-and-Tail 保留策略。',
+          '支持 invalidated_memory_units 与 observation_history 溯源，配合 chinese_temporal_periods 等多语言时序窗口解析。',
       },
-      multiAgent: {
-        summary: '对话式群聊、Coder/Reviewer 博弈反思与跨语言分布式协作典范',
-        topology: 'GroupChat / Actor Pub-Sub / Magentic-One / Swarm',
+      multiAgentAndIsolation: {
+        level: 'Memory Bank 隔离模型',
+        summary: '基于 bank_id 隔离读写、局部 HNSW 索引、模板配置与 Bank 级并发预算控制',
         detail:
-          '在多角色互相辩论、生成-验证自纠正方面积淀深厚，且支持 Python 与 .NET (C#) 智能体通过统一运行时协同工作。',
+          '支持 bank_aliases、tags_match（any/all）与 tag_groups 细粒度权限与标签过滤，可按银行/租户迁移快照。',
       },
     },
+    functionalDetails: {
+      memoryHierarchy:
+        '检索时遵循严密认知阶梯：优先读取零延迟预计算的 Mental Models（结构化宏观摘要）→ 其次命中后台巩固生成的 Observations（去重演化信念）→ 兜底回查 Raw Facts（原始事实引文）。',
+      extractionPipeline:
+        'engine/retain/orchestrator.py 协同 fact_extraction、entity_processing 与 link_creation 提取四类边（实体、时序、语义、因果），通过 embedding_coalescer 合并批请求降低延迟。',
+      conflictAndTemporal:
+        'engine/consolidation/consolidator.py 与 triage.py 在后台异步聚类新入库事实，对矛盾或演化信息保留引文计数与失效时间轴，不丢失原始证据链。',
+      retrievalAndReranking:
+        'engine/memories/pg/recall.py 将语义与 tsvector BM25 合入单条 UNION ALL SQL（按 fact_type 命中部分 HNSW 索引），并行执行 pg/graph.py 图扩散与时间过滤，经 RRF 与 Jina/MLX/本地 Cross-Encoder 重排。',
+      consolidationAndDecay:
+        '后台异步维护队列（graph_maintenance_queue）与 mental_model_refresh.py 自动刷新预设问题的认知摘要，使运行时 Reflect/读取成本大幅下降。',
+      storageAndIndexing:
+        '全栈基于 PostgreSQL：部分 HNSW 索引（idx_mu_emb_world/observation/experience）、GIN tsvector 索引、trgm 实体模糊索引（entity_kind_partial_trgm_index）与递归 CTE 图边表。',
+      isolationAndMultiAgent:
+        '所有核心表与索引均以 bank_id 为分区键（如 memory_links_bank_id_index），配合 db_budget 与 fact_budget 防止单租户爆库，支持多智能体按 bank 共享或隔离。',
+      servingAndProtocols:
+        '提供 FastAPI HTTP 服务、原生 MCP Server（api/mcp.py）、Python/Node 客户端及只读副本读写分离配置。',
+    },
+    architectureSummary:
+      'Hindsight 是“PostgreSQL 单库极致工程化”的代表作：它证明无需堆砌 Qdrant + Neo4j + Elastic 三套数据库，仅靠 PG 的部分 HNSW 索引、tsvector GIN 与递归 CTE 即可驱动 Retain/Recall/Reflect 三位一体的学习型记忆闭环。',
+    architectureLayers: [
+      '认知操作接口层：Retain（写入提炼）、Recall（四路召回）、Reflect（Agentic 深度综合）与 MCP/HTTP API',
+      '后台学习与巩固层：Consolidator 将零散 Facts 聚类为 Observations，并异步刷新预计算 Mental Models',
+      'TEMPR 多路检索层：UNION ALL 语义/BM25 混合 SQL + 时间窗筛选 + 图扩散（link_expansion）+ Cross-Encoder',
+      'PostgreSQL 统一存储层：asyncpg 连接池 + 部分 HNSW 索引 + GIN 全文 + 递归 CTE 图表 + Alembic 迁移',
+    ],
+    codeSnippetTitle: 'hindsight_api/engine/memories/pg/recall.py — 单 SQL 分类型激活部分 HNSW 索引',
+    codeSnippet: `# 使用 UNION ALL 按 fact_type 拆分，确保 PG 规划器命中部分 HNSW 索引而非 SeqScan
+SELECT id, text, 1 - (embedding <=> $1::vector) AS sim
+FROM memory_units
+WHERE bank_id = $2 AND fact_type = 'world' AND invalidated_at IS NULL
+ORDER BY embedding <=> $1::vector LIMIT $3
+UNION ALL
+SELECT id, text, 1 - (embedding <=> $1::vector) AS sim
+FROM memory_units
+WHERE bank_id = $2 AND fact_type = 'observation' AND invalidated_at IS NULL
+ORDER BY embedding <=> $1::vector LIMIT $3;`,
     maturityAndDx: {
-      ecosystemSummary:
-        '背靠微软研究院与 Azure 云原生体系，具备稀缺的 Python + C#/.NET 双语言企业级治理能力与完整的 OpenTelemetry 可观测标准。',
-      extensibility: 'Actor 运行时扩展、CodeExecutor 后端、Memory 协议、Context 裁剪器与 MCP Workbench',
+      ecosystemSummary: 'MIT 开源且社区飙升至 64k+ Stars，成为 2026 年“单库 PG 记忆底座”最具影响力的标杆项目。',
+      extensibility: '支持自定义 Directives 约束、Bank 模板、多 LLM 路由（multi_llm）及本地 MLX/Cross-Encoder 推理。',
       dxHighlights: [
-        'v0.4 全异步重构后，状态序列化、类型安全与流式事件消费比 v0.2 清晰得多',
-        'DockerCodeExecutor 与组合式 TerminationCondition 开箱解决“模型死循环烧钱”痛点',
-        'Python 与 .NET 企业团队可在同一套框架概念下协同开发',
+        '一条 PostgreSQL 连接串即可具备向量、全文、图遍历与事务 ACID，彻底消除跨库一致性难题。',
+        'Mental Models 预计算机制让 Agent 启动注入几乎零延迟，大幅节省在线推理 Token。',
       ],
       knownFrictions: [
-        '从 v0.2 -> v0.4 -> Microsoft Agent Framework 演进跨度大，网上旧版本代码极多易踩坑',
-        'Core 层 Actor 编程模型抽象较高，简单需求显得重手',
-        '开放式群聊若未调好 Selector Prompt，可能产生较多冗余对话轮次',
+        '深度绑定 PostgreSQL 高级特性与 Alembic 迁移，无法像 Mem0 那样随意切换轻量级内存/Chroma 后端。',
+        '百万级以上超深 5-6 跳复杂图遍历性能仍不及专有内存图引擎（如 Neo4j/FalkorDB）。',
       ],
-      productionRisk: '低-中（启用 Docker/Azure 沙箱 + Token/消息双熔断后稳健可控）',
+      productionRisk: '需合理设置 HNSW ef_search 与后台 consolidation worker 并发，避免高写入时占用 PG 连接池。',
     },
-    bestFor: [
-      '采用 Python + .NET (C#) 混合架构、深度依托 Azure 合规与 OpenTelemetry 观测的企业',
-      '需要代码生成-审查互相博弈（Coder vs Critic）、自动化数据分析与容器化代码执行的平台',
-      '需要跨进程分布式 Actor 通信与 Magentic-One 长链条动态规划的科研或企业应用',
-    ],
-    avoidWhen: [
-      '个人开发者日常写代码用的轻量终端编码助手',
-      '需要绝对确定性的线性/状态图流转且不想维护群聊选人逻辑的简单接口',
-    ],
+    bestFor: ['希望用单一 PostgreSQL 统一承接向量+全文+图记忆的生产团队', '需要长期演化观察与高质量召回的助手/客服', '重视 ACID 备份与读写分离的企业部署'],
+    avoidWhen: ['要求极简零数据库本地嵌入式脚本', '超大规模深多跳图谱分析（5 跳以上复杂拓扑）'],
+  },
+  {
+    id: 'openviking',
+    name: 'OpenViking',
+    shortName: 'OpenViking',
+    repo: 'volcengine/OpenViking',
+    maintainer: '字节跳动 / 火山引擎 (Volcengine)',
+    license: 'AGPL-3.0',
+    language: 'Python / C++ / Go (AGFS)',
+    category: 'pg-vector-fs',
+    categoryLabel: '虚拟文件系统上下文数据库',
+    starTier: '43.1k Stars',
+    starCountNumeric: 43079,
+    tagline: '以虚拟文件系统（viking://）统一 Memory/Knowledge/Skill：L0/L1/L2 分级加载与自迭代目录树',
+    paradigm: 'Virtual Filesystem Context DB (VikingFS + L0/L1/L2 Hierarchical Retriever)',
+    paradigmAxisX: 52,
+    paradigmAxisY: 82,
     scores: {
-      sandbox: 4,
-      permissions: 4,
-      scheduling: 4,
-      memory: 4,
-      multiAgent: 5,
-      ecosystem: 5,
-      dx: 3,
+      extraction: 4.5,
+      retrieval: 4.5,
+      temporal: 3.5,
+      storageFlex: 4.5,
+      contextEfficiency: 5.0,
+      ecosystem: 4.5,
+      dx: 4.0,
     },
+    storageProfile: {
+      primaryEngine: 'VikingFS（AGFS 内容层）+ VikingDB / PGVector / OpenGauss（向量索引层）+ SQL 编译元数据',
+      pgSupport: '提供 pgvector_adapter.py 与 compile_store_postgres.py，支持 PostgreSQL 作为向量与状态编译后端',
+      neo4jSupport: '不依赖图数据库，改用树形文件系统路径拓扑（viking:// URI）+ 交叉引用关系替代传统图谱',
+      vectorAndFsSupport: '双层解耦：RAGFS 存储原文与 .abstract.md/.overview.md，索引层支持本地 C++/Python 向量引擎、VikingDB 与 SQLite',
+      deploymentFootprint: '中等：支持本地嵌入式（SQLite + Local VectorDB）与企业分布式集群部署',
+    },
+    capabilities: {
+      memoryModel: {
+        level: '文件系统树形三层披露',
+        summary: '将记忆、文档与 Skill 统一挂载为 viking:// 目录，每个目录自动生成 L0 摘要与 L1 概览',
+        detail:
+          'L0（.abstract.md 约 256 字）用于粗筛；L1（.overview.md 约 4000 字）用于目录导航；L2 保留原始完整上下文按需展开。',
+      },
+      ingestion: {
+        level: 'Session Commit + ExtractLoop',
+        summary: '会话结束同步提交记录，后台 ExtractLoop 提取多类记忆并以 JSON Patch 增量合并',
+        detail:
+          '支持用户画像、偏好、实体、事件与 Agent 经验轨迹（trajectory）抽取，自动修复非法 URI 与格式异常。',
+      },
+      retrieval: {
+        level: 'HierarchicalRetriever 分层检索',
+        summary: 'IntentAnalyzer 意图拆解 → 目录树优先队列递归下钻 → QUICK / THINKING 重排与上下文预算装配',
+        detail:
+          '支持仅召回 L0/L1 省去原文 Token，或通过 context_assembler 按预算动态决定哪些节点展开至 L2。',
+      },
+      temporalAndConflict: {
+        level: '目录 Patch 与衰减保护',
+        summary: 'MemoryUpdater 通过结构化 Patch 合并冲突记忆，支持 events_time_decay_protection',
+        detail:
+          '在检索期结合时间衰减权重排序，并保留 experience_lineage 经验演化血缘用于自我迭代。',
+      },
+      multiAgentAndIsolation: {
+        level: 'URI 空间与租户代理隔离',
+        summary: '按 viking://user/{id}/、viking://agent/{id}/ 路径隔离，由 VikingDBManagerProxy 绑定权限上下文',
+        detail:
+          '支持账户级 Scope DSL、隐私脱敏恢复（privacy/session_extractor）与多 Agent 共享技能/资源挂载。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '打破传统“扁平 Chunk 池”黑盒，用类 POSIX 虚拟文件系统（viking://）组织长期记忆、知识库与可执行 Skills，人类与 Agent 均可直接 ls/grep/tree 检查记忆目录结构。',
+      extractionPipeline:
+        'openviking/session/memory/extract_loop.py 驱动 ExtractLoop 异步处理会话轨迹，通过 extraction_output_protocol 生成结构化记忆操作并具备 _retryable_resolution_issues 自动纠偏机制。',
+      conflictAndTemporal:
+        'memory_updater.py 与 merge_op 模块对比目标 URI 下既有记忆文件，计算语义增量与冲突合并补丁；支持配置 TTL 过期策略（scheduling/expiry/service.py）与时间衰减保护。',
+      retrievalAndReranking:
+        'HierarchicalRetriever 先通过语义索引定位高相关目录，沿目录树逐级比对 L0/L1 摘要，THINKING 模式调用 Rerank 模型精排，再由 context_assembler/budget.py 依剩余 Token 预算装配 L2。',
+      consolidationAndDecay:
+        'consolidation_context_provider 与 agent_evolution_service 持续将高频任务轨迹蒸馏为可复用经验记忆与 Skill 补丁，实现跨会话自我演进。',
+      storageAndIndexing:
+        'storage/viking_fs 管理底层内容与快照；storage/vectordb_adapters 同时兼容本地嵌入式引擎、pgvector_adapter.py、opengauss_adapter.py 与云端 VikingDB；compile_store_sql 支持 SQLite/MySQL/Postgres。',
+      isolationAndMultiAgent:
+        '所有检索与写入必须经过绑定 RequestContext 的 VikingDBManagerProxy 与 memory_isolation_handler，保证多租户账户哈希与目录 ACL 严格隔离。',
+      servingAndProtocols:
+        '提供 FastAPI HTTP Server、MCP Service（service/mcp_service.py）、pyagfs 客户端及内置参考机器人 VikingBot。',
+    },
+    architectureSummary:
+      'OpenViking 用“操作系统目录树 + 渐进式披露（L0/L1/L2）”重构了 Agent 上下文与记忆基础设施：既保留了向量检索的语义灵活性，又赋予开发者可观测、可 grep、可按 Token 预算逐层展开的确定性工程体验。',
+    architectureLayers: [
+      'URI 协议与接入层：viking:// 统一命名空间 + FastAPI / MCP Service + 权限代理 VikingDBManagerProxy',
+      '分级检索与装配层：IntentAnalyzer → HierarchicalRetriever（L0/L1/L2）→ Rerank → ContextAssembler Token 预算器',
+      '记忆自迭代与抽取层：Session Commit → ExtractLoop（结构化抽取+修复）→ MemoryUpdater Patch 合并',
+      '双层解耦存储层：VikingFS / AGFS（内容与摘要文件）+ VikingDB / PGVector / OpenGauss（向量与编译元数据）',
+    ],
+    codeSnippetTitle: 'openviking/retrieve/hierarchical_retriever.py — L0/L1/L2 分级检索入口',
+    codeSnippet: `retriever = HierarchicalRetriever(vector_store=viking_db, embedder=embedder, rerank_client=reranker)
+result = await retriever.retrieve(
+    ctx=req_ctx,
+    query=TypedQuery(text="定位上周排查 PostgreSQL 死锁的经验", target_directories=["viking://agent/ops/memories/"]),
+    mode=RetrieverMode.THINKING,   # QUICK 仅向量评分; THINKING 触发目录重排
+    level=[0, 1],                  # 先召回 L0(.abstract.md)/L1(.overview.md)，按预算按需展开 L2
+    events_time_decay_protection="7d",
+)`,
+    maturityAndDx: {
+      ecosystemSummary: '开源后迅速突破 43k Stars，是字节火山引擎在 Context Engineering 方向的核心开源底座。',
+      extensibility: '支持自定义 MemoryTypeRegistry Schema、多源挂载（file/memory_source）及可插拔向量后端。',
+      dxHighlights: [
+        'L0/L1/L2 渐进式披露显著降低长上下文 Token 浪费，检索路径完全白盒可追踪。',
+        '支持 PostgreSQL/pgvector、OpenGauss、SQLite 与本地引擎，既能单机跑也能企业级扩展。',
+      ],
+      knownFrictions: [
+        'AGPL-3.0 协议对部分闭源商业 SaaS 内嵌分发存在合规审查门槛。',
+        '为目录自动维护 .abstract.md 与 .overview.md 会产生额外的摘要编译开销。',
+      ],
+      productionRisk: '大规模目录树高频写入时需监控 compile_scheduler 积压，避免 L0/L1 摘要滞后于 L2 原文。',
+    },
+    bestFor: ['上下文 Token 预算极度敏感的长程 Coding / Research Agent', '需要人类直接审计与调试记忆目录的团队', '统一管理 Memory + Docs + Skills 的一体化底座'],
+    avoidWhen: ['无法接受 AGPL-3.0 协议的闭源商用分发', '只需要简单平铺 Key-Value 画像的极简对话机器人'],
+  },
+  {
+    id: 'lightrag',
+    name: 'LightRAG',
+    shortName: 'LightRAG',
+    repo: 'HKUDS/LightRAG',
+    maintainer: 'HKUDS（香港大学数据智能实验室）',
+    license: 'MIT',
+    language: 'Python',
+    category: 'graph-temporal-os',
+    categoryLabel: '双层图谱 + 向量增量记忆',
+    starTier: '41.0k Stars',
+    starCountNumeric: 41000,
+    tagline: 'EMNLP 2025 代表作：实体/关系双层键值索引 + 增量图谱合并 + PG(Apache AGE)/Neo4j 双擎兼容',
+    paradigm: 'Dual-Level Graph + Vector Retrieval (Low-Level Entity + High-Level Theme)',
+    paradigmAxisX: 82,
+    paradigmAxisY: 56,
+    scores: {
+      extraction: 4.5,
+      retrieval: 4.5,
+      temporal: 3.0,
+      storageFlex: 5.0,
+      contextEfficiency: 4.5,
+      ecosystem: 5.0,
+      dx: 4.5,
+    },
+    storageProfile: {
+      primaryEngine: 'KV + Vector + Graph 三抽象存储槽（支持全 PG 一体化或 Neo4j + Qdrant 组合）',
+      pgSupport: '行业罕见的原生 PG 全家桶支持：postgres_impl.py 集成了 pgvector（strict_order HNSW）+ Apache AGE 图扩展！',
+      neo4jSupport: '原生支持 neo4j_impl.py 与 memgraph_impl.py，提供专用图导出与迁移工具（migrate_graph_storage.py）',
+      vectorAndFsSupport: '默认零依赖本地模式：NanoVectorDB + NetworkX + JSON KV；生产可切 Qdrant / Milvus / Mongo / Redis',
+      deploymentFootprint: '弹性极佳：从零配置单机 JSON+NetworkX 到单库 PG(pgvector+AGE) 或 Neo4j+Qdrant 集群',
+    },
+    capabilities: {
+      memoryModel: {
+        level: '双粒度知识图谱',
+        summary: 'Entity（低层具体实体节点）+ Relation（高层主题概念边）+ Source Chunk 溯源三元模型',
+        detail:
+          '不同于传统 RAG 只索引文档块，LightRAG 将每个实体和每条关系描述分别向量化，实现局部细节与全局主题双向命中。',
+      },
+      ingestion: {
+        level: '增量图谱归并',
+        summary: '切片抽取实体/关系 → 按名称归一化锁定 → 新旧描述 LLM 增量摘要合并（无需全图重建）',
+        detail:
+          '通过 anchor_lock 与 write_seq 保证并发写入安全，增量更新局部节点描述而非像早期 GraphRAG 那样重算全局社区。',
+      },
+      retrieval: {
+        level: '4 模式双层召回',
+        summary: 'local（实体邻域）/ global（关系主题）/ hybrid（双层叠加）/ mix（图谱 + Chunk 混合）',
+        detail:
+          '查询同时抽提 low_level_keywords 与 high_level_keywords，在实体向量库与关系向量库并行匹配后扩展 1-hop 子图并回溯原文 Chunk。',
+      },
+      temporalAndConflict: {
+        level: '描述演化摘要合并',
+        summary: '同名实体/关系多次出现时触发 _handle_entity_relation_summary 重新压缩合并描述',
+        detail:
+          '支持文档级增量删除与 rebuild_knowledge_from_chunks 重建，但原生缺少边级双时态有效区间（valid_at/invalid_at）。',
+      },
+      multiAgentAndIsolation: {
+        level: 'Workspace 命名空间隔离',
+        summary: '通过 workspace 参数隔离表前缀、图谱标签（Neo4j/AGE label）与向量集合',
+        detail:
+          'shared_storage.py 管理多 worker 进程间状态锁与管道调度，适配企业文档与多租户知识库并发服务。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '由四类协作存储构成：full_docs / text_chunks（KV 原文）、entities_vdb / relationships_vdb / chunks_vdb（向量空间）与 chunk_entity_relation_graph（属性图）。',
+      extractionPipeline:
+        'operate.py 中的实体/关系提取器支持 JSON 结构化输出与截断检测（_truncation_cause_suffix），提取后按实体名与边键聚合，并发安全地合并写入图节点与边。',
+      conflictAndTemporal:
+        '当同一个实体或关系边从新文档/新对话中重复抽取时，_handle_entity_relation_summary() 合并历史描述与新片段并在超长时调用 LLM 重摘要，避免节点文本无限膨胀。',
+      retrievalAndReranking:
+        '支持 naive/local/global/hybrid/mix 五种查询模式；mix 模式将双层图谱子图上下文与原始 Chunk 向量召回融合，并可挂载自定义 Reranker 精排。',
+      consolidationAndDecay:
+        '支持基于 file_fingerprint 的断点增量导入与 doc_status 状态机跟踪，以及单文档删除后的局部图节点重建（rebuild_knowledge_from_chunks），无时间衰减机制。',
+      storageAndIndexing:
+        'lightrag/kg/postgres_impl.py 极具工程含金量：自动探测 pg_extension 中的 Apache AGE 版本并设版本熔断保护（AGE_FIRST_UNSUPPORTED_VERSION），同时针对 pgvector >= 0.8 开启 SET LOCAL hnsw.iterative_scan = strict_order 确保过滤检索不丢召回。',
+      isolationAndMultiAgent:
+        '支持在单台 PostgreSQL 或 Neo4j 实例上通过 workspace 隔离不同 Agent 或用户的知识记忆空间，避免多租户交叉污染。',
+      servingAndProtocols:
+        '内置 FastAPI WebUI 与 REST Server（lightrag_server.py）、Ollama 兼容接口（ollama_api.py）及图谱可视化导出接口。',
+    },
+    architectureSummary:
+      'LightRAG 以简洁高效的“实体-关系双层向量索引 + 增量图归并”打破了早期 GraphRAG 重构建、高成本的瓶颈，并在存储层率先打通了单库 PostgreSQL（pgvector + Apache AGE）与 Neo4j 的无缝平替。',
+    architectureLayers: [
+      '查询路由与服务层：Local / Global / Hybrid / Mix 多模态检索路由 + FastAPI / Ollama API Server',
+      '双层抽取与增量合并层：Entity/Relation Extractor + Anchor Lock + _handle_entity_relation_summary 增量摘要',
+      '三槽抽象存储接口层：BaseKVStorage / BaseVectorStorage / BaseGraphStorage（kg/factory.py 统一工厂）',
+      '多后端执行层：NanoVectorDB+NetworkX（轻量） / PG(pgvector+Apache AGE) / Neo4j+Qdrant（生产）',
+    ],
+    codeSnippetTitle: 'lightrag/kg/postgres_impl.py — PostgreSQL 单库同时承载 pgvector 迭代扫描与 Apache AGE 图谱',
+    codeSnippet: `# pgvector >= 0.8 启用 strict_order 迭代扫描，防止带 workspace 过滤的 HNSW 查询结果不足
+HNSW_ITERATIVE_SCAN = "SET LOCAL hnsw.iterative_scan = strict_order"
+
+# 同库检测 Apache AGE 图扩展版本并防范已知崩溃版本
+AGE_INSTALLED_SQL = "SELECT extversion FROM pg_extension WHERE extname = 'age'"
+rag = LightRAG(
+    working_dir="./rag_storage",
+    kv_storage="PGKVStorage", vector_storage="PGVectorStorage", graph_storage="PGGraphStorage"
+)`,
+    maturityAndDx: {
+      ecosystemSummary: 'MIT 协议、41k+ Stars，拥有极其活跃的社区和覆盖几乎所有主流数据库（PG/Neo4j/Qdrant/Milvus/Mongo/Redis）的适配器。',
+      extensibility: 'kg/factory.py 注册机制可轻松扩展新存储后端，chunker/plugins.py 支持语义与表格分块插件。',
+      dxHighlights: [
+        '默认本地零外部数据库即可跑通，同时一套代码无缝切换 PG（含 Apache AGE）或 Neo4j。',
+        '相比传统 GraphRAG，增量写入成本降低一个数量级，内置 WebUI 可直观调试图谱。',
+      ],
+      knownFrictions: [
+        '本质偏知识与文档型图谱记忆，缺少类似 Graphiti 的原生双时态有效区间与 Mem0 的对话实时 CRUD。',
+        'Apache AGE 在部分 PostgreSQL 高版本下存在兼容性限制，源码中需额外做版本守卫。',
+      ],
+      productionRisk: '高并发文档/记忆注入时需合理配置 anchor_lock 与向量维度的模型后缀隔离。',
+    },
+    bestFor: ['复杂企业文档、代码库与多跳知识问答记忆', '希望用 PostgreSQL + Apache AGE 单库同时解决向量与图谱的团队', '需要零成本本地原型到生产集群平滑迁移'],
+    avoidWhen: ['高频短对话事实秒级覆盖/失效（更适合 Mem0/Graphiti）', 'Agent 自主编辑工作记忆块（更适合 Letta）'],
+  },
+  {
+    id: 'cognee',
+    name: 'Cognee',
+    shortName: 'Cognee',
+    repo: 'topoteretes/cognee',
+    maintainer: 'Topoteretes / Cognee',
+    license: 'Apache-2.0',
+    language: 'Python',
+    category: 'graph-temporal-os',
+    categoryLabel: 'ECL 语义知识图谱引擎',
+    starTier: '33.8k Stars',
+    starCountNumeric: 33765,
+    tagline: '基于 DataPoint 本体建模的 ECL（Extract-Cognify-Load）记忆管线与 Memify 自增强图谱平台',
+    paradigm: 'ECL Pipeline + Pydantic DataPoint Ontology + Memify Graph Enrichment',
+    paradigmAxisX: 78,
+    paradigmAxisY: 70,
+    scores: {
+      extraction: 4.5,
+      retrieval: 4.5,
+      temporal: 3.5,
+      storageFlex: 5.0,
+      contextEfficiency: 4.0,
+      ecosystem: 4.5,
+      dx: 4.0,
+    },
+    storageProfile: {
+      primaryEngine: '三库协同架构：Relational DB + Vector DB + Graph DB（默认 SQLite + LanceDB + Kuzu）',
+      pgSupport: '支持 PostgreSQL 作为关系元数据与 PGVector 向量引擎（并提供 postgres_demo 图适配探索）',
+      neo4jSupport: '一等公民生产支持：专设 Neo4jAdapter、死锁重试（deadlock_retry.py）及 Community/Aura 处理器',
+      vectorAndFsSupport: '默认嵌入式三件套（SQLite + LanceDB + Kuzu/Ladybug），生产可换 Neo4j + Qdrant/PGVector + Redis 缓存',
+      deploymentFootprint: '开发零门槛（纯本地嵌入式三件套），生产可拆分为 Neo4j + Postgres + 分布式 Embedding Worker',
+    },
+    capabilities: {
+      memoryModel: {
+        level: '本体驱动 DataPoint 图',
+        summary: '以 Pydantic DataPoint 为最小单元，声明 index_fields 实现图谱节点与向量自动双写',
+        detail:
+          '将 DocumentChunk、Entity、EntityType、Rule 与代码 AST 节点统一映射为强类型 DataPoint，保留完整血缘（memory_provenance）。',
+      },
+      ingestion: {
+        level: 'ECL 可编排管线',
+        summary: 'add（文档/结构化解析）→ cognify（分块、本体解析、图谱抽取与双写）→ memify（二次提纯）',
+        detail:
+          'Pipeline Task DAG 支持异步并行、断点恢复（recovery.py）、失败回滚（rollback.py）与自定义本体 OWL/RDF 约束。',
+      },
+      retrieval: {
+        level: '10+ 策略检索器矩阵',
+        summary: '支持 TripletSearch、GraphCompletion、SummarizedTriplet、BM25、CodeRetriever 与 AgenticRetriever',
+        detail:
+          '可根据查询意图在纯 Chunk 语义、三元组图谱补全、摘要压缩与代码图谱间切换，并支持 SSE 流式召回（recall_stream）。',
+      },
+      temporalAndConflict: {
+        level: '图谱冲突检测与修复',
+        summary: '内置 conflicts API 与 Memify 自修复任务，支持按数据集级别隔离更新与重索引',
+        detail:
+          '侧重知识图谱质量增强与本体一致性校验，时序边生命周期粒度较 Graphiti 略粗。',
+      },
+      multiAgentAndIsolation: {
+        level: 'Dataset 级多数据库隔离',
+        summary: '支持按 Dataset / User 动态切换独立图数据库实例（DatasetDatabaseHandler）与权限校验',
+        detail:
+          '如 KuzuDatasetDatabaseHandler 与 Neo4jDatasetDatabaseHandler 可为不同租户/Agent 分配独立图空间或库实例。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '通过 DataPoint 模型连接原始文档、DocumentChunk、EntitySummary、KnowledgeGraph 节点与 Memify 衍生的规则/技能记忆（skill_improvement.py），打通跨模态记忆血缘。',
+      extractionPipeline:
+        'cognee/api/v1/cognify/cognify.py 编排 classify_documents → extract_chunks → extract_graph_and_summarize → add_data_points → index_chunks_for_search，并支持 GLiNER 本地实体抽取降本。',
+      conflictAndTemporal:
+        '提供 /api/v1/conflicts 冲突路由与 Memify 后处理管道，可对既有图谱执行社区摘要、孤立节点剪枝、推理规则注入与记忆评分信用（memory_credit）。',
+      retrievalAndReranking:
+        'cognee/modules/retrieval/ 提供 bounded_neighborhood 有界邻域扩展、degree_seeds 度中心性种子召回与 TripletSearchContextProvider，防止大图扩散爆炸。',
+      consolidationAndDecay:
+        '独有的 cognee.memify() 阶段对已入库图谱进行异步“反刍”（添加关联规则、压缩子图摘要、强化高频通路），持续提升后续 Recall 精度。',
+      storageAndIndexing:
+        '默认本地组合 SQLite + LanceDB + Kuzu，无需 Docker 即可体验完整图+向量记忆；生产环境通过 Neo4jAdapter（含 deadlock_retry.py）+ PostgreSQL/Qdrant 承载高并发。',
+      isolationAndMultiAgent:
+        'dataset_database_handler 抽象支持共享库多租户与每数据集独立库（如 Kuzu 每数据集一库）两种隔离模式，适配严格合规场景。',
+      servingAndProtocols:
+        '提供 Python SDK、FastAPI REST Server、CLI、Hermes/Agent 集成包以及可视化图谱血缘前端。',
+    },
+    architectureSummary:
+      'Cognee 把智能体记忆工程化为一条标准的“数据认知 ETL（ECL + Memify）”管道：以 Pydantic DataPoint 统一图节点与向量字段索引，既能本地嵌入式零依赖跑通，也能平滑升级到 Neo4j + PostgreSQL 生产集群。',
+    architectureLayers: [
+      'API 与任务路由层：add / cognify / memify / recall / search + FastAPI & CLI 入口',
+      'ECL 与 Memify 编排层：可恢复 Task DAG + 本体解析器（Ontology）+ GLiNER / LLM 图抽取',
+      '多策略图向量检索层：bounded_neighborhood + TripletSearch + GraphCompletion + CodeRetriever',
+      '三模存储抽象层：Relational（SQLite/PG）+ Vector（LanceDB/PGVector/Qdrant）+ Graph（Kuzu/Neo4j/Neptune）',
+    ],
+    codeSnippetTitle: 'cognee/api/v1/cognify/cognify.py — ECL 认知管线与 Memify 图谱增强流',
+    codeSnippet: `import cognee
+
+# 1. Extract & Stage: 接入非结构化对话、文档或代码仓库
+await cognee.add(["用户偏好使用 PostgreSQL 且对 Neo4j 运维成本敏感"])
+# 2. Cognify: 分块 -> 本体解析 -> extract_graph_and_summarize -> DataPoint 图/向量双写
+await cognee.cognify()
+# 3. Memify: 图谱二次提纯与规则增强
+await cognee.memify()
+results = await cognee.search("用户的数据库选型约束是什么？", query_type=SearchType.GRAPH_COMPLETION)`,
+    maturityAndDx: {
+      ecosystemSummary: 'Apache-2.0 协议、33.8k Stars，在知识图谱型记忆平台中架构最模块化、可视化与生态集成完善。',
+      extensibility: '基于 DataPoint 继承即可定义全新记忆本体模型，支持自定义 Task 插入 cognify/memify DAG。',
+      dxHighlights: [
+        '本地开发默认 SQLite + LanceDB + Kuzu 零外部依赖开箱即用。',
+        '支持自定义领域本体（OWL）与代码图谱（code_graph），特别适合复杂企业知识与代码库理解。',
+      ],
+      knownFrictions: [
+        '管线抽象层次较深（Relational + Vector + Graph 三套接口），排查跨库写入一致性问题门槛高于单库方案。',
+        '全量 cognify + memify 涉及多次 LLM 调用，对超短对话的实时写入延迟偏高。',
+      ],
+      productionRisk: '生产启用 Neo4j 时需保留 deadlock_retry 并为不同 Dataset 做好连接池与事务超时隔离。',
+    },
+    bestFor: ['需要将企业文档、代码仓库与对话混合构建知识图谱的系统', '要求本体（Ontology）强约束与血缘可解释性的场景', '从本地嵌入式原型向 Neo4j 生产平滑演进'],
+    avoidWhen: ['毫秒级低延迟在线对话实时记忆写入', '团队只愿维护单库 PostgreSQL 不想引入三套存储抽象'],
+  },
+  {
+    id: 'graphiti',
+    name: 'Graphiti (Zep)',
+    shortName: 'Graphiti',
+    repo: 'getzep/graphiti',
+    maintainer: 'Zep AI',
+    license: 'Apache-2.0',
+    language: 'Python',
+    category: 'graph-temporal-os',
+    categoryLabel: '双时态知识图谱引擎',
+    starTier: '33.2k Stars',
+    starCountNumeric: 33212,
+    tagline: '行业“时序记忆”黄金标准：Bi-Temporal 双时态模型与非破坏式事实失效（valid_at / invalid_at）',
+    paradigm: 'Bi-Temporal Dynamic Knowledge Graph (Neo4j / FalkorDB / Neptune / Kuzu)',
+    paradigmAxisX: 92,
+    paradigmAxisY: 84,
+    scores: {
+      extraction: 4.5,
+      retrieval: 5.0,
+      temporal: 5.0,
+      storageFlex: 3.5,
+      contextEfficiency: 4.5,
+      ecosystem: 4.5,
+      dx: 4.5,
+    },
+    storageProfile: {
+      primaryEngine: '原生属性图数据库（Neo4j 5.26+ / FalkorDB / Amazon Neptune / Kuzu）',
+      pgSupport: '官方核心不原生支持 PostgreSQL；架构围绕图数据库 Cypher/全文/向量索引深度定制',
+      neo4jSupport: '一等核心引擎（neo4j_driver.py + 10+ 细粒度 operations），深度利用 Neo4j 向量索引与 Lucene 全文检索',
+      vectorAndFsSupport: '向量与全文索引均内嵌于图节点/边属性中（如 Neo4j / FalkorDB 内置向量与 fulltext 索引），无需外挂独立向量库',
+      deploymentFootprint: '中等偏重：生产需独立部署 Neo4j 5.26+ 或 Redis-based FalkorDB 集群（本地可用 Kuzu 轻量验证）',
+    },
+    capabilities: {
+      memoryModel: {
+        level: '三元时态图谱',
+        summary: 'EpisodicNode（原始情节）→ EntityNode（实体）→ EntityEdge（带双时态窗口的事实边）+ CommunityNode',
+        detail:
+          '每条事实边同时维护事件真实发生时间（valid_at / invalid_at）与系统入库认知时间（created_at / expired_at）。',
+      },
+      ingestion: {
+        level: '实时增量 Episode 注入',
+        summary: 'add_episode 无需重算全图，实时抽取实体/边并与现有图谱做语义+字符消歧和矛盾检测',
+        detail:
+          '通过 ConcurrentIngestor 支持按 group_id 并发但同一会话保持顺序（Saga / next_episode 链），防止竞态覆盖。',
+      },
+      retrieval: {
+        level: '亚秒级图+向量+BM25',
+        summary: '纯库内 Cosine 向量 + BM25 全文 + BFS 图扩散 + RRF / MMR / Cross-Encoder（检索期零 LLM 调用）',
+        detail:
+          'search_config_recipes.py 预置 15+ 融合配方，支持从特定中心实体（center_node_uuid）计算图距离加权衰减。',
+      },
+      temporalAndConflict: {
+        level: '非破坏式事实失效',
+        summary: '_apply_temporal_invalidation() 将旧冲突边标为 invalid_at + expired_at，历史事实永久可溯',
+        detail:
+          '能精确回答“去年 6 月用户用什么框架 vs 现在用什么框架”，在长期动态事实评测（LongMemEval）中表现突出。',
+      },
+      multiAgentAndIsolation: {
+        level: 'Group ID 与 Saga 隔离',
+        summary: '所有节点与边强制携带 group_id 隔离域，支持 SagaNode 串联长对话情节链',
+        detail:
+          '允许同一业务实体在不同 group_id 下拥有独立隔离视图，也可跨 Agent 共享同一 group_id 图谱。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '清晰划分为 Episodic 子图（保留对话/JSON 原始上下文）、Semantic Entity 子图（实体与带时态属性边）以及 Community 子图（高层实体聚落摘要），所有实体均可追溯回源 Episode。',
+      extractionPipeline:
+        'graphiti.py 的 add_episode() 协同 combined_extraction.py 抽取实体与关系边，再经 dedup_helpers.py（MinHash/LSH + 余弦相似度 + LLM 消歧）把“Postgres/PostgreSQL/PG”合并为统一 EntityNode。',
+      conflictAndTemporal:
+        'edge_operations.py 中的 resolve_extracted_edges() 与 _apply_temporal_invalidation() 检测同一实体对上的矛盾边，自动将旧边的 invalid_at 设为新边的 valid_at 并打上 expired_at=now，而非物理 DELETE。',
+      retrievalAndReranking:
+        'search/search.py 支持边向量、节点向量、Episode 与社区四类检索，内置 RRF、MMR（最大边际相关性去重）、Node Distance（图跳数距离）与 OpenAI/BGE/Gemini Cross-Encoder 重排。',
+      consolidationAndDecay:
+        '支持增量更新 CommunityNode 社区摘要，并通过 temporal_edge_utils 区分“当前有效事实（invalid_at IS NULL）”与“历史已失效事实”。',
+      storageAndIndexing:
+        'graphiti_core/driver/ 提供统一 GraphDriver 接口，完整实现 Neo4j（neo4j_driver.py）、FalkorDB（基于 Redis 模块的高速内存图，falkordb_driver.py）、Amazon Neptune 与嵌入式 Kuzu 四套驱动。',
+      isolationAndMultiAgent:
+        'SearchFilters 支持按 group_id、node_labels、edge_types 与 valid_at/invalid_at 时间窗口做精确组合过滤，多智能体可通过共享 group_id 实时感知彼此写入的最新事实。',
+      servingAndProtocols:
+        '提供异步 Python 核心库、MCP Server 集成，也是商业化 Zep Cloud / Zep Server 的底层开源图谱引擎。',
+    },
+    architectureSummary:
+      'Graphiti 是业界解决“记忆随时间推翻旧事实时如何不失忆、不冲突”的标杆架构：通过将知识建模为带 valid_at/invalid_at 双时态窗口的属性图边，并在 Neo4j/FalkorDB 中实现检索期零 LLM 调用的混合召回，兼顾了时间精度与亚秒级响应。',
+    architectureLayers: [
+      '摄入与并发协调层：add_episode / add_episode_bulk + Saga 顺序链 + ConcurrentIngestor',
+      '双时态消歧与冲突层：Entity Dedup + resolve_edge_contradictions + _apply_temporal_invalidation（旧边失效不删除）',
+      '图内混合检索层：Cosine + Lucene/BM25 + 图 BFS 邻域扩展 + RRF / MMR / Cross-Encoder 配方引擎',
+      '多图数据库驱动层：GraphDriver 抽象 → Neo4j 5.26+ / FalkorDB / Amazon Neptune / Kuzu',
+    ],
+    codeSnippetTitle: 'graphiti_core/utils/maintenance/edge_operations.py — 双时态冲突失效核心逻辑',
+    codeSnippet: `def _apply_temporal_invalidation(resolved_edge: EntityEdge, candidate: EntityEdge, now: datetime):
+    # 若新入库事实已带结束时间，补全认知失效时间
+    if resolved_edge.invalid_at and not resolved_edge.expired_at:
+        resolved_edge.expired_at = now
+    # 关键机制: 当新事实推翻旧边时，不物理删除，而是把旧边 invalid_at 钉在新边 valid_at
+    if candidate.expired_at is None and contradicts(resolved_edge, candidate):
+        candidate.invalid_at = resolved_edge.valid_at
+        candidate.expired_at = now`,
+    maturityAndDx: {
+      ecosystemSummary: 'Apache-2.0 协议、33.2k Stars，Zep 团队主力维护，已成为时间敏感型 Agent 记忆的行业标准参照。',
+      extensibility: '支持自定义 Pydantic Entity/Edge 本体类型（enforce_edge_type_signatures）、自定义 LLM/Reranker 与 SearchConfig 配方。',
+      dxHighlights: [
+        '检索阶段完全不依赖 LLM 调用，P95 延迟稳定在数百毫秒级。',
+        '双时态模型原生解决状态变更、价格变动、职位/偏好迁移等动态事实难题。',
+      ],
+      knownFrictions: [
+        '写入阶段（add_episode）需多次 LLM 调用做实体消歧与矛盾判定，高并发写入成本与耗时高于纯向量方案。',
+        '官方不支持 PostgreSQL，生产运维必须引入 Neo4j 5.26+ 或 FalkorDB。',
+      ],
+      productionRisk: 'Neo4j 5.26+ 版本硬性要求较高，若误用旧版 Neo4j 或未建全向量/全文索引会导致检索退化。',
+    },
+    bestFor: ['事实频繁演化且需追溯历史状态的企业客服/CRM/个人助理', '对检索时延敏感但要求多跳实体关联的在线应用', '已有 Neo4j 或 Redis/FalkorDB 基础设施的团队'],
+    avoidWhen: ['基础设施严格限定仅用 PostgreSQL/SQLite', '纯静态文档库问答（无时间演化需求时过重）'],
+  },
+  {
+    id: 'letta',
+    name: 'Letta (MemGPT)',
+    shortName: 'Letta',
+    repo: 'letta-ai/letta-code',
+    maintainer: 'Letta AI',
+    license: 'Apache-2.0',
+    language: 'TypeScript (2026 MemFS) / Python (V1)',
+    category: 'pg-vector-fs',
+    categoryLabel: 'OS 分页自编辑记忆 + Git MemFS',
+    starTier: '25.6k Stars',
+    starCountNumeric: 25606,
+    tagline: '虚拟内存分页鼻祖的 2026 演进：从 PG/pgvector Core-Recall-Archival 迈向 Git 驱动的 MemFS',
+    paradigm: 'Agent-Managed OS Memory Paging + Git-Backed Markdown MemFS',
+    paradigmAxisX: 44,
+    paradigmAxisY: 94,
+    scores: {
+      extraction: 4.0,
+      retrieval: 3.5,
+      temporal: 4.0,
+      storageFlex: 4.0,
+      contextEfficiency: 5.0,
+      ecosystem: 5.0,
+      dx: 4.5,
+    },
+    storageProfile: {
+      primaryEngine: '2026 双形态：Letta Code Git 驱动本地 MemFS（Markdown）+ Letta Server PostgreSQL(pgvector)',
+      pgSupport: 'V1 Server 深度依赖 PostgreSQL + pgvector（Aurora Postgres 官方最佳实践），持久化 Agent 状态、Block 与 Archival Passages',
+      neo4jSupport: '不采用图数据库，依托层次化记忆块（Block）与 Markdown 目录树 + Git 版本控制组织上下文结构',
+      vectorAndFsSupport: '2026 年主力演进为 Git 同步的本地记忆文件系统（.letta/agents/{id}/memory/），自带 pre-commit 校验与冲突自动修复',
+      deploymentFootprint: 'Letta Code CLI 零外部数据库开箱即用；云端/服务端协同模式对接 Letta Server (Postgres)',
+    },
+    capabilities: {
+      memoryModel: {
+        level: 'Agent 自管分层内存',
+        summary: 'Core Memory（常驻上下文块）/ Recall Memory（对话历史检索）/ Archival Memory（长期向量库）或 MemFS 目录',
+        detail:
+          '将上下文窗口视作 OS RAM，把外部数据库/文件系统视作磁盘，由智能体自己决定何时 swap in/out。',
+      },
+      ingestion: {
+        level: 'Agent 主动工具写入',
+        summary: '不依赖旁路盲抽，而是由 Agent 在思考循环中显式调用 core_memory_replace / archival_memory_insert 或编辑 MemFS 文件',
+        detail:
+          '2026 年 MemFS 引入 memory-constraints 审计与 pre-commit hook，防止 Agent 误删关键系统记忆块。',
+      },
+      retrieval: {
+        level: '按需分页检索 + 目录直读',
+        summary: 'Core Memory / system/ 块零检索直注 System Prompt；长尾历史按需调用 archival_memory_search 或 grep',
+        detail:
+          '因为核心工作记忆常驻 prompt，高频实体（人设、用户当前约束）零延迟命中，长尾知识走 pgvector 分页。',
+      },
+      temporalAndConflict: {
+        level: 'Git 版本溯源 + 冲突修复',
+        summary: 'MemFS 每次记忆更新对应一次 Git Commit（memory-git.ts），多端并发冲突由 memory-conflict-repair.ts 自动修复',
+        detail:
+          '相较早期单纯覆盖数据库字段，Git 提交历史天然赋予记忆“可 diff、可回滚、可多设备同步”的时序审计能力。',
+      },
+      multiAgentAndIsolation: {
+        level: 'Shared Blocks + 多端 Git 同步',
+        summary: '支持多 Agent 挂载同一共享 Memory Block（如共用项目规范块）与独立私有记忆目录隔离',
+        detail:
+          'client-skills-shared-memory.ts 与 attached-repository-git-sync.ts 支持团队/跨设备共享技能与仓库记忆。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '经典 OS 三层架构（In-Context Core Blocks + Recall SQL + Archival pgvector）在 2026 Letta Code 中映射为 .letta/agents/{id}/memory/system/（常驻注入）与按需读取的分支子目录。',
+      extractionPipeline:
+        '核心差异在于“写入权归 Agent 本体”：由 LLM 在推理步中主动触发 memory_replace / memory_insert（或 Bash/文件工具修改 Markdown），而非外部黑盒管线强制覆盖。',
+      conflictAndTemporal:
+        'src/agent/memory-git.ts 与 memory-conflict-repair.ts 封装了 Git 自动拉取/提交、Config Lock 防重入、Pre-commit 约束审计（memory-constraints-audit.ts）及冲突修复工作流。',
+      retrievalAndReranking:
+        '常驻层直接通过 renderMemoryFilesystemTree() 以确定性树形摘要拼入 System Prompt；服务端档案库则通过 PostgreSQL pgvector 向量检索与时间过滤分页召回。',
+      consolidationAndDecay:
+        '当上下文接近 max-context 阈值时，触发 Agentic 摘要压缩并引导 Agent 将关键状态持久化回 Core Block 或 MemFS 文件。',
+      storageAndIndexing:
+        '服务端架构采用 PostgreSQL（存储 Agents/Messages/Blocks 关系表 + pgvector 向量表）；本地端架构直接复用 Git 对象库与本地文件系统，实现离线可用与跨机同步。',
+      isolationAndMultiAgent:
+        '通过 getScopedMemoryFilesystemRoot() 按 Agent ID 与仓库作用域隔离，同时支持共享只读/读写 Block 在多 Agent 间实时同步状态。',
+      servingAndProtocols:
+        '提供 Letta Code CLI（npm install -g @letta-ai/letta-code）、TypeScript Agent SDK、App Server 与多端渠道网关。',
+    },
+    architectureSummary:
+      'Letta（原 MemGPT）开创了“Agent 自主管理记忆分页”的范式，并在 2026 年演进出一条极具想象力的双栈路径：服务端保留 PostgreSQL + pgvector 持久化档案库，终端与编码场景则直接用 Git + Markdown（MemFS）赋予记忆版本控制、冲突自愈与跨机漫游能力。',
+    architectureLayers: [
+      '上下文与工具契约层：renderMemoryFilesystemTree + core_memory_replace / archival_memory_search 原语',
+      '约束与一致性层：memory-constraints-audit + pre-commit hook + memory-conflict-repair 自动冲突修复',
+      '同步与版本控制层：memory-git.ts（Commit / Retry / Pull-Rebase / Config-Lock）跨端状态同步',
+      '双栈持久化层：本地 Git-backed MemFS（Markdown 目录） + 服务端 PostgreSQL / pgvector（V1 Archive / Server）',
+    ],
+    codeSnippetTitle: 'letta-code/src/agent/memory-filesystem.ts — 记忆文件系统与树形上下文渲染',
+    codeSnippet: `// 将 .letta/agents/<id>/memory 目录树渲染注入系统提示词，system/ 下块常驻上下文
+export const MEMORY_FS_ROOT = ".letta";
+export const MEMORY_SYSTEM_DIR = "system";
+
+ensureMemoryFilesystemDirs(agentDir);
+await ensureLocalMemfsCheckout({ agentId, serverUrl });
+const promptTree = renderMemoryFilesystemTree(memoryRoot, {
+  maxLines: MEMORY_TREE_MAX_LINES,
+  maxChars: MEMORY_TREE_MAX_CHARS,
+});`,
+    maturityAndDx: {
+      ecosystemSummary: '25.6k+ Stars，MemGPT 论文奠基者，2026 年全面转型 TypeScript Letta Code + App Server 架构。',
+      extensibility: '支持自定义 Memory Block Schema、Git Hooks、Client Skills 共享记忆与 Letta Agent SDK。',
+      dxHighlights: [
+        '“记忆即 Git 仓库”带来前所未有的透明性：git log / git diff 即可审计 Agent 何时、为何修改了自己的记忆。',
+        '服务端生产部署直接基于标准 PostgreSQL + pgvector，无额外异构图库依赖。',
+      ],
+      knownFrictions: [
+        'Letta V1 Python Server（archive 分支）与 2026 主推的 TypeScript letta-code 存在架构迁移断层，选型需明确版本路线。',
+        '依赖模型自身主动调用记忆工具，弱模型（小参数模型）可能遗漏写入或产生格式错误。',
+      ],
+      productionRisk: '多端并发修改同一 MemFS 分支时必须开启 memory-conflict-repair 与锁机制，防止 Git 合并卡死。',
+    },
+    bestFor: ['长程自主运行、需要自我反思与持久化人格/规则的 Coding Agent', '需要记忆版本回滚与跨设备同步的个人/团队工作台', '希望以 PostgreSQL 为底座构建有状态 Agent 服务'],
+    avoidWhen: ['使用指令遵循能力较弱的小模型（难以可靠自主维护记忆块）', '纯被动旁路日志分析型业务（不希望 Agent 自己决定记什么）'],
+  },
+  {
+    id: 'memos',
+    name: 'MemOS',
+    shortName: 'MemOS',
+    repo: 'MemTensor/MemOS',
+    maintainer: 'MemTensor（记忆张量）',
+    license: 'Apache-2.0',
+    language: 'Python / TypeScript',
+    category: 'graph-temporal-os',
+    categoryLabel: '三元基质记忆操作系统',
+    starTier: '12.6k Stars',
+    starCountNumeric: 12551,
+    tagline: '操作系统级三元记忆抽象：MemCube 统一调度 Textual（图/向量）、Activation（KV Cache）与 Parametric（LoRA）',
+    paradigm: 'Memory OS (MemCube Multi-Substrate + MemScheduler + TreeTextMemory)',
+    paradigmAxisX: 88,
+    paradigmAxisY: 96,
+    scores: {
+      extraction: 4.5,
+      retrieval: 4.5,
+      temporal: 4.0,
+      storageFlex: 4.5,
+      contextEfficiency: 4.5,
+      ecosystem: 3.5,
+      dx: 3.5,
+    },
+    storageProfile: {
+      primaryEngine: 'MemCube 多基质存储池：Neo4j / PolarDB / Postgres（图）+ Qdrant / Milvus（向量）+ KV/LoRA 权重存储',
+      pgSupport: '提供原生 src/memos/graph_dbs/postgres.py（PostgresGraphDB）与 PolarDB 适配，支持将树形文本记忆图存落入 PG',
+      neo4jSupport: '一等核心图存储（graph_dbs/neo4j.py 与 neo4j_community.py），支撑 TreeTextMemory 树状层次组织与子图扩散',
+      vectorAndFsSupport: '向量层支持 Qdrant / Milvus（vec_dbs/）；同时在 apps/memos-local-openclaw 提供纯本地 SQLite+向量插件版',
+      deploymentFootprint: '全栈版较重（Neo4j + Qdrant + Scheduler + 可选 GPU KV/LoRA）；本地 OpenClaw 插件版极其轻量',
+    },
+    capabilities: {
+      memoryModel: {
+        level: '三基质 MemCube 容器',
+        summary: 'MemCube 封装 TextualMemory（明文树图）+ ActivationMemory（KV Cache 状态）+ ParametricMemory（LoRA 参数）',
+        detail:
+          '突破“记忆只能是文本”的限制，支持高频文本记忆经蒸馏下沉为 KV Cache 甚至 LoRA 权重以加速推理。',
+      },
+      ingestion: {
+        level: 'MemScheduler 异步调度',
+        summary: '聊天请求同步响应，记忆抽取、偏好拆分、树图重组与激活缓存预热全部经异步队列与线程池调度',
+        detail:
+          '内置 feedback_handler、filter_pipeline 与 relation_reason_detector 自动构建树状主题节点与跨节点推理边。',
+      },
+      retrieval: {
+        level: 'TreeTextMemory + 多路融合',
+        summary: 'TaskGoalParser 任务意图拆解 → Qdrant 向量 + BM25 + Neo4j/PG 图谱子树召回 → Reranker / Reasoner 精排',
+        detail:
+          '支持 Working Memory、Long-Term Memory 与 User Memory 联合检索，本地 TS 版内置 RRF + MMR + Recency 衰减引擎。',
+      },
+      temporalAndConflict: {
+        level: 'Reorganizer 异步整理',
+        summary: '后台 Reorganizer 持续检测矛盾节点、合并重复树枝、淘汰最老记忆（remove_oldest_memory）与强化偏好',
+        detail:
+          '在 Activation 层亦可配合 KVCacheMemory 淘汰策略与版本化 MemCube 快照管理生命周期。',
+      },
+      multiAgentAndIsolation: {
+        level: 'MemCube 多租户与跨体共享',
+        summary: 'MOSCore 通过 user_id 与 cube_id 鉴权（_validate_cube_access），支持多个 MemCube 挂载与权限共享',
+        detail:
+          'Agent 间可通过授权读取同一只读/共享 MemCube 实现记忆即插即用迁移，如同挂载可移动磁盘。',
+      },
+    },
+    functionalDetails: {
+      memoryHierarchy:
+        '独创三层基质映射：Textual（TreeTextMemory 管理 Working / Long-Term / User 树形记忆）↔ Activation（KVCacheMemory / vLLMKV 加速首字延迟）↔ Parametric（LoRA 权重持久化技能）。',
+      extractionPipeline:
+        'MOSCore 与 MemScheduler 协同 task_goal_parser、prefer_text_memory/extractor 与 tree_text_memory/organize/handler，异步抽取事实与用户偏好并挂载到树形知识结构。',
+      conflictAndTemporal:
+        'tree_text_memory/organize/reorganizer.py 与 relation_reason_detector.py 在后台定期执行冲突检测、因果边补全与陈旧节点裁剪。',
+      retrievalAndReranking:
+        'retrieve/searcher.py 与 advanced_searcher.py 组合向量召回、BM25（bm25_util.py）、互联网搜索（bocha/tavily）与图谱邻居扩展（get_relevant_subgraph）。',
+      consolidationAndDecay:
+        'activation_memory_manager.py 支持将高频稳定的 TextualMemory 转换为 KV Cache（from_textual_memory）甚至微调为 ParametricMemory（lora.py），实现真正的跨形态记忆晋升。',
+      storageAndIndexing:
+        'graph_dbs/factory.py 统一抽象 Neo4j、Neo4j Community、PostgreSQL（PostgresGraphDB）与 PolarDB；vec_dbs/factory.py 对接 Qdrant 与 Milvus。',
+      isolationAndMultiAgent:
+        '每个 MemCube 自带独立 cube_id 与访问控制列表（UserManager），支持一键导出/加载整个 MemCube 包实现智能体记忆迁徙。',
+      servingAndProtocols:
+        '提供 FastAPI Server Router（server_router.py）、MCP Server（mcp_serve.py）、Python Client 与 OpenClaw 本地 TypeScript 记忆插件。',
+    },
+    architectureSummary:
+      'MemOS 是业内最具操作系统雄心的记忆框架：它不仅用 Neo4j/PostgreSQL + Qdrant 组织树形文本记忆，更首创以 MemCube 容器把 KV Cache（Activation）和 LoRA（Parametric）纳入统一调度体系，探索了“文本记忆向模型隐状态与权重下沉”的前沿路径。',
+    architectureLayers: [
+      'MOSCore 控制面：多用户 / 多 MemCube 注册、权限校验与统一 chat / search / feedback 接口',
+      'MemScheduler 异步调度面：任务队列、工作线程池、Reorganizer 图重组与激活缓存预加载',
+      'MemCube 三元基质容器：TextualMemory（TreeText / Preference）+ ActivationMemory（KV/vLLM）+ ParametricMemory（LoRA）',
+      '双引擎持久化存储面：Neo4j / PolarDB / PostgresGraphDB（图与树）+ Qdrant / Milvus（向量索引）',
+    ],
+    codeSnippetTitle: 'src/memos/mem_os/core.py — MOSCore 统筹 MemCube、异步调度器与图重组',
+    codeSnippet: `from memos.mem_os.core import MOSCore
+from memos.configs.mem_os import MOSConfig
+
+mos = MOSCore(MOSConfig.from_json_file("mos_config.json"))
+mos.mem_scheduler_on()     # 启动异步 MemScheduler（负责后台提炼、KV 预热与过滤）
+mos.mem_reorganizer_on()   # 启动树形图谱后台重组（合并冗余节点与补全推理边）
+mos.register_mem_cube("cubes/dev_assistant", user_id="alice")
+reply = mos.chat("根据我之前的配置偏好生成部署脚本", user_id="alice")`,
+    maturityAndDx: {
+      ecosystemSummary: 'Apache-2.0 协议、12.6k+ Stars，MemTensor 团队主导，兼具前沿学术深度与 OpenClaw 等工程落地插件。',
+      extensibility: '支持自定义 MemCube、图/向量工厂扩展及基于 vLLM 的 KV Cache 注入插件。',
+      dxHighlights: [
+        '唯一同时提供 Textual + KV Cache + LoRA 三态记忆抽象的开源框架，MemCube 迁移概念清晰。',
+        '同时支持 Neo4j 与 PostgresGraphDB，且为本地轻量场景提供纯 TS 的 OpenClaw 本地记忆插件。',
+      ],
+      knownFrictions: [
+        '全功能栈组件较多（MOSCore + MemScheduler + Neo4j + Qdrant + 可选推理引擎），配置与运维复杂度偏高。',
+        'Activation/Parametric 记忆强依赖特定推理引擎（如 Transformers / vLLM）与本地 GPU 权控权限，闭源 API 模型无法使用这两层。',
+      ],
+      productionRisk: '在仅调用闭源商业模型 API 时，MemOS 的 Activation/Parametric 优势无法发挥，此时需评估是否过重。',
+    },
+    bestFor: ['自托管开源大模型（vLLM）且追求 KV Cache 复用加速的团队', '需要统一管理文本、偏好与多智能体记忆包（MemCube）的平台', '学术与前沿记忆 OS 架构探索'],
+    avoidWhen: ['纯调用外部商业 API 且只需轻量级事实记忆的团队', '希望 10 分钟内零基础设施部署上线的极简应用'],
+  },
+];
+
+export const STORAGE_ENGINE_BENCHMARKS: StorageEngineBenchmark[] = [
+  {
+    id: 'pg-pgvector',
+    name: 'PostgreSQL + pgvector + tsvector + CTE',
+    category: '单库融合型（Relational + Vector + FTS + CTE Graph）',
+    dataModel: '关系表 + JSONB 文档 + vector/halfvec 向量 + tsvector 全文 + 自引用边表',
+    vectorAndFullText: 'HNSW / IVFFlat / DiskANN（pgvector >= 0.8 支持 strict_order 迭代过滤）+ 原生 GIN tsvector BM25 级词法检索',
+    multiHopGraph: '通过递归 CTE（WITH RECURSIVE）执行 1~3 跳实体/因果扩散，满足绝大多数 Agent 记忆关联查询',
+    acidAndOps: '强 ACID 事务、单连接串、成熟备份/PITR/只读副本生态，无需维护跨库双写一致性',
+    representativeSystems: 'Hindsight（全栈单库）、Letta Server、Mem0（PGVector）、OpenViking（PGAdapter）',
+    idealScenario: '80% 以上企业生产环境首选：团队已有 Postgres 运维能力，追求低运维复杂度与事务一致性',
+    limitations: '4 跳以上超深任意图路径遍历、动态中心性/社区发现算法效率明显低于原生免索引邻接图库',
+  },
+  {
+    id: 'pg-age',
+    name: 'PostgreSQL + pgvector + Apache AGE',
+    category: '单库原生图扩展型（Postgres Graph Extension）',
+    dataModel: '在 Postgres 同一实例内同时提供关系表、pgvector 向量与 Apache AGE openCypher 属性图',
+    vectorAndFullText: 'pgvector HNSW/IVFFlat + Postgres 全文检索与关系过滤无缝 Join',
+    multiHopGraph: '支持在 SQL 中嵌套 Cypher 查询执行多跳图谱模式匹配',
+    acidAndOps: '继承 Postgres 事务与单库部署优势，但需严格锁定 PG 与 AGE 扩展匹配版本',
+    representativeSystems: 'LightRAG（postgres_impl.py 原生支持 PGKV + PGVector + PGGraph）',
+    idealScenario: '既想用 Cypher 表达多跳图查询、又坚决不想引入独立 Neo4j 集群的 Postgres 技术栈团队',
+    limitations: 'Apache AGE 在 PG 新主版本适配与高并发极端图遍历下稳定性需额外版本守卫（如 LightRAG 内置崩溃版本拦截）',
+  },
+  {
+    id: 'neo4j',
+    name: 'Neo4j (5.26+ Aura / Community)',
+    category: '专有原生属性图数据库（Index-Free Adjacency）',
+    dataModel: 'Node / Relationship 一等公民属性图 + 节点/边属性可挂 Embedding 与双时态时间戳',
+    vectorAndFullText: '5.26+ 原生集成 HNSW 向量索引与 Apache Lucene 全文索引，支持单库图+向量+词法三合一查询',
+    multiHopGraph: '免索引邻接（Index-Free Adjacency）带来 O(1) 单跳指针追踪，3~6 跳复杂图遍历与社区分析性能最强',
+    acidAndOps: 'ACID 图事务，支持 Aura 云托管与企业集群，但需独立部署、JVM 调优与独立备份体系',
+    representativeSystems: 'Graphiti / Zep（主引擎）、Cognee（生产主图库）、MemOS（TreeTextMemory 主图库）、LightRAG',
+    idealScenario: '重度实体关系演化、双时态冲突追溯、复杂代码/企业知识多跳推理与大规模图分析',
+    limitations: '引入第二套数据库运维与数据同步链路；社区版在多数据库隔离与水平分片上受限',
+  },
+  {
+    id: 'falkordb-kuzu',
+    name: 'FalkorDB / Kuzu（轻量高性能图引擎）',
+    category: '内存稀疏矩阵图（Redis 模块） / 嵌入式列式图（进程内）',
+    dataModel: 'Cypher 属性图（FalkorDB 基于 GraphBLAS 稀疏矩阵；Kuzu 类 DuckDB 进程内零服务端列式存储）',
+    vectorAndFullText: '支持图内向量检索与全文索引（Graphiti 为 FalkorDB 实现专用 fulltext 与 search_ops）',
+    multiHopGraph: 'FalkorDB 内存矩阵运算极快（毫秒级 P99）；Kuzu 单机嵌入式零网络序列化开销',
+    acidAndOps: 'FalkorDB 复用 Redis 运维栈轻量部署；Kuzu 单文件/目录零运维，适合桌面端或按租户隔离单库',
+    representativeSystems: 'Graphiti（FalkorDB / Kuzu 驱动）、Cognee（默认嵌入式 Kuzu / Ladybug）',
+    idealScenario: '需要极低检索延迟的在线服务（FalkorDB），或桌面端/本地 CLI 零配置图谱原型（Kuzu）',
+    limitations: '社区与云生态体量小于 Neo4j/Postgres；超大规模分布式多节点图集群成熟度仍在演进',
+  },
+  {
+    id: 'dedicated-vector',
+    name: 'Qdrant / Milvus / LanceDB（专有向量库）',
+    category: '专用向量检索与过滤引擎',
+    dataModel: 'Dense / Sparse 向量 + JSON Payload（Qdrant）/ 列式 Lance 格式（LanceDB）',
+    vectorAndFullText: '极致 SIMD 加速 HNSW、二进制量化（BQ）、内置 Sparse BM25 混合搜索与 Payload 高基数过滤',
+    multiHopGraph: '无原生多跳图遍历能力，需应用层拼接或与 Neo4j/PG 组成双擎架构',
+    acidAndOps: '极高向量吞吐与亿级低延迟检索；与关系状态双写时需应用层保证最终一致性',
+    representativeSystems: 'Mem0（默认 Qdrant）、MemOS（Qdrant/Milvus）、Cognee（默认本地 LanceDB）、LightRAG（Qdrant/Milvus）',
+    idealScenario: '千万至亿级记忆条目高 QPS 语义召回、需要极简扁平记忆过滤或混合稀疏+稠密检索的场景',
+    limitations: '缺乏原生事务与多跳关系推理能力，复杂状态更新易与主业务库产生状态漂移',
+  },
+  {
+    id: 'fs-sqlite',
+    name: 'VikingFS / Git MemFS / SQLite（文件系统与嵌入式）',
+    category: '树形文件系统 + Git 版本控制 + 嵌入式索引',
+    dataModel: '人类可读 Markdown/JSON 文件目录（L0/L1/L2 或 System/Project 块）+ SQLite/Git 元数据',
+    vectorAndFullText: '配合 ripgrep/glob 原生正则检索，或外挂轻量 SQLite-vec / 本地向量文件加速语义定位',
+    multiHopGraph: '通过目录树层级与 URI 交叉链接表达结构关系，不依赖图数据库',
+    acidAndOps: '零服务端运维成本、天然具备 git diff/rollback 审计与离线本地优先（Local-First）特性',
+    representativeSystems: 'OpenViking（VikingFS/AGFS）、Letta Code（Git-backed MemFS）、Mem0（SQLiteManager）',
+    idealScenario: 'Coding Agent、本地桌面智能体、强审计/可解释性要求及极度关注 Token 渐进式披露的场景',
+    limitations: '海量百万级并发多用户在线 SaaS 写入时，文件系统锁与 Git 合并冲突管理复杂度急剧上升',
   },
 ];
 
 export const FUNCTIONAL_SUBSYSTEM_TOPICS: FunctionalSubsystemTopic[] = [
   {
-    id: 'sandbox',
-    title: '一、沙箱隔离与底层执行边界对比',
-    shortTitle: '沙箱与执行隔离',
-    subtitle: '深入对比 OS 内核级隔离（Landlock / bwrap / Seatbelt）、容器 / MicroVM 沙箱与 Fail-Closed 容错设计。',
+    id: 'layering',
+    title: '专题一：记忆分层模型与生命周期抽象（Working / Episodic / Semantic / Procedural）',
+    shortTitle: '记忆分层与建模',
+    subtitle: '对比 8 款系统如何将认知心理学概念映射为具体的存储数据结构与上下文注入策略',
     engineeringTakeaway:
-      '行业共识：JSON 或 Prompt 里的权限声明只是“逻辑门控”，不能代替物理沙箱。在无需 Docker 的本地轻量级沙箱方面，dsh 的 ctx.sandbox.confine（Linux Landlock/bwrap + macOS Seatbelt + Fail-Closed）设计最为严谨；而在云端无人值守强隔离层面，OpenHands 的原生 Docker/Modal/K8s MicroVM 是事实标杆。',
-    columns: ['隔离架构层级', '底层技术栈 / 系统调用', '默认安全姿态与 Fail-Closed 机制', '文件 / 网络 / 进程隔离范围'],
+      '业界已全面超越“单一向量表存聊天记录”的初级阶段：领先框架普遍建立 Working（常驻块）→ Episodic（原始情节）→ Semantic/Entity（事实与图谱）→ Pre-computed Reflection/Mental Model 的多层结构，显著压缩推理期 Token 消耗。',
+    columns: ['核心记忆分层模型', '最小持久化单元', '常驻上下文 vs 按需召回边界', '结构可观测性'],
     rows: [
       {
-        frameworkId: 'opencode',
-        frameworkName: 'OpenCode',
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
         cells: [
-          '逻辑边界 + 外置容器/Worktree',
-          'external_directory 路径检查；推荐外包 Docker / gVisor / bwrap / Git Worktree',
-          '默认本机工作区直连；--auto 需运维手动在容器或 :ro 只读挂载卷中运行',
-          '内置仅限路径边界；强进程/网络隔离完全依赖外部容器包装',
+          'User / Agent / Run 三域事实层 + 独立 Entity Store',
+          '带 hash 与 expiration_date 的自然语言 Fact Payload',
+          '全部按需 search() 召回注入；无默认常驻块',
+          '向量列表 + SQLite 变更历史审计表',
         ],
       },
       {
-        frameworkId: 'dsh',
-        frameworkName: 'dsh',
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
         cells: [
-          'OS 内核级原生 + 云端可插拔',
-          'Linux Landlock/bwrap · macOS Seatbelt (sandbox-exec) · Windows 受限令牌 · E2B',
-          '默认 read-only；严格 Fail-Closed（无可用沙箱直接抛 SANDBOX_UNAVAILABLE）',
-          '本地精细管控文件读写；通过 ctx.subprocess 切换 E2B 可获完整网络与进程隔离',
+          'Raw Facts（world/experience）→ Observations → Mental Models',
+          '带双时间与引文血缘的 memory_units 行及实体边',
+          'Mental Models 零延迟常驻/直读；Facts/Observations 走 TEMPR 召回',
+          'SQL + 引文溯源（proof_count & source_memory_ids）',
         ],
       },
       {
-        frameworkId: 'pi',
-        frameworkName: 'Pi',
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
         cells: [
-          '裸内核直跑（上层外壳补齐）',
-          '核心无内置沙箱；OpenClaw 外壳提供 Docker / gVisor（non-main 会话隔离）',
-          '默认本地高信任直跑；OpenClaw 可配置非主会话强制进隔离容器',
-          '裸内核完全开放宿主机；搭配 OpenClaw 后可实现容器化文件与执行隔离',
+          'L0（.abstract.md）→ L1（.overview.md）→ L2（原文/轨迹）',
+          'viking:// 虚拟目录节点与结构化 Patch 文件',
+          '检索先注入 L0/L1 导航，按剩余 Token 预算决定是否展开 L2',
+          '极高：类 POSIX 目录树，支持 ls / grep 直接检视',
         ],
       },
       {
-        frameworkId: 'openhands',
-        frameworkName: 'OpenHands',
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
         cells: [
-          '全栈原生容器 / MicroVM',
-          'Docker Runtime / Modal / Kubernetes Pods + 隔离无头浏览器沙箱',
-          '默认在独立容器内启动完整 Linux 与 Jupyter 环境，不接触宿主机',
-          '文件、进程、网络（network_isolation）与浏览器全栈物理级强隔离',
+          'Chunk 原文层 + Low-level Entity 层 + High-level Relation 层',
+          'Entity 节点、Relation 边与 Source Chunk ID 映射',
+          '按查询模式（local/global/hybrid/mix）动态拼装子图与 Chunk',
+          '内置 WebUI 图谱可视化与 GraphML/JSON 导出',
         ],
       },
       {
-        frameworkId: 'goose',
-        frameworkName: 'Goose',
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
         cells: [
-          '宿主直跑（Nix/Docker 外部封装）',
-          '本机 Rust 进程直接调用 CLI 与 MCP；社区常用 Nix Flakes / DevContainer',
-          '本地原生优先；依赖工具级人工确认降低高危变更风险',
-          '无内置跨进程/网络隔离边界，安全依赖运行宿主自身权限',
+          'DocumentChunk → Entity/Ontology → Memify 衍生规则/技能层',
+          '强类型 Pydantic DataPoint（声明 index_fields 双写）',
+          '依 Retriever 策略返回摘要三元组或补全上下文',
+          'memory_provenance API 与图谱血缘视图',
         ],
       },
       {
-        frameworkId: 'langgraph',
-        frameworkName: 'LangGraph',
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
         cells: [
-          'BYOE（执行环境解耦）',
-          '编排引擎不带沙箱；业务节点需自行对接 E2B / Modal / Pyodide / Docker',
-          '全由开发者在 Tool Node 内自行兜底',
-          '取决于所接入的外部代码执行服务',
+          'EpisodicNode → EntityNode/EntityEdge → CommunityNode',
+          '带 valid_at/invalid_at/expired_at 四维时间戳的事实边',
+          '检索期纯图+向量+BM25 命中有效边与源情节',
+          'Neo4j Browser / Cypher 原生可查每条边生命周期',
         ],
       },
       {
-        frameworkId: 'crewai',
-        frameworkName: 'CrewAI',
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
         cells: [
-          '宿主直跑 + 可选解释器容器',
-          '常规工具宿主机运行；CodeInterpreterTool 可选启用本地 Docker 容器',
-          '默认 unsafe_mode=False 尝试容器隔离代码执行；业务工具直接执行',
-          '仅动态生成代码段受 Docker 隔离，其余 API/文件工具运行在宿主进程',
+          'Core Memory（System Blocks）+ Recall（对话）+ Archival（档案）',
+          'Editable Block / .letta/.../memory/*.md 文件节点',
+          'Core / system/ 目录常驻 System Prompt；其余由 Agent 分页检索',
+          '极高：Git Commit/Diff 记录每次记忆自编辑',
         ],
       },
       {
-        frameworkId: 'autogen',
-        frameworkName: 'AutoGen',
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
         cells: [
-          '一等公民 CodeExecutor 抽象',
-          'DockerCommandLineCodeExecutor / Azure Container Apps 动态会话沙箱',
-          '支持显式切换 Local 与 Docker/Azure 执行器',
-          '模型生成的 Python/Shell 脚本完全局限在容器或云端沙箱内执行',
+          'MemCube 统一三基质：Textual（Tree）+ Activation（KV）+ Parametric（LoRA）',
+          'TextualMemoryItem / KVCacheItem / LoRA Adapter',
+          'KV Cache 直接注入推理显存免重算，文本树按需检索',
+          'MemScheduler Web 日志 + Neo4j 树形图谱',
         ],
       },
     ],
   },
   {
-    id: 'permissions',
-    title: '二、权限治理、故障熔断与人机协同 (HIL) 对比',
-    shortTitle: '权限与故障熔断',
-    subtitle: '拆解规则匹配粒度、无限循环熔断机制（doom_loop / Termination）、无审批服务兜底与跨天异步审批。',
+    id: 'extraction_conflict',
+    title: '专题二：写入提炼管线、实体消歧与冲突演化机制',
+    shortTitle: '写入提炼与冲突消解',
+    subtitle: '剖析新事实与旧记忆冲突时，各框架选择“覆盖删除”、“双时态失效”还是“观察重组”的工程取舍',
     engineeringTakeaway:
-      '编码 Harness 强调“不卡顿的细粒度防线”：OpenCode 的命令前缀通配符 + doom_loop 熔断与 dsh 的“无 UI 自动拒绝并回传模型自纠正”各具巧思；而长链路企业审批则以 LangGraph 的图级 interrupt() 跨天断点挂起恢复为绝对标杆。',
-    columns: ['策略引擎机制', '颗粒度与规则写法', '死循环/异常熔断机制', '人机协同 (HIL) 与无头行为'],
+      '简单覆盖（Mem0 默认）会丢失“历史真相演变轨迹”；Graphiti 的非破坏式双时态失效与 Hindsight 的引文式 Observation 演化代表了 2026 高可靠记忆的主流方向，而 Letta 将写入判断权交给 Agent 自身工具调用。',
+    columns: ['写入触发与抽取方式', '实体归并 / 去重算法', '新旧冲突消解策略', '写入 LLM 开销'],
     rows: [
       {
-        frameworkId: 'opencode',
-        frameworkName: 'OpenCode',
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
         cells: [
-          'V2 顺序规则数组（allow/ask/deny）',
-          '精确到工具、文件路径通配符、bash 命令前缀及 external_directory',
-          '内置 doom_loop 启发式熔断器，阻断模型重复无效调用死循环',
-          '交互式 ask 暂停；--auto 跳过 ask 但仍严格执行 deny 规则',
+          '应用显式调用 add()，旁路 LLM 抽取原子事实（支持 infer=False 跳过）',
+          'entity_store 按规范化文本精确匹配 + 0.95 余弦相似度阈值合并',
+          'Top-5 召回后由 LLM 输出 ADD / UPDATE / DELETE / NOOP 覆盖改写',
+          '中高（每次 add 默认 2 次串行 LLM 调用）',
         ],
       },
       {
-        frameworkId: 'dsh',
-        frameworkName: 'dsh',
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
         cells: [
-          'Cordis 统一工具拦截管道',
-          '按插件/服务维度编排 allow/ask/deny 中间件，支持按子代理独立隔离策略',
-          '拒绝原因直接作为 tool result 返回模型，驱动自纠正而非盲目重试',
-          'ask_user_question 澄清；未挂载审批 UI 时自动 Fail-Closed 拒绝',
+          'Retain 批处理抽取事实、时序锚点、因果边并后台异步巩固',
+          'pg/entity_resolver.py 基于规范名 + Trigram 局部索引 + 共现评分消歧',
+          '不销毁旧事实：Consolidator 归纳为带引文计数的 Observation 并记录失效节点',
+          '中（异步队列合并 Embedding 与批巩固均摊成本）',
         ],
       },
       {
-        frameworkId: 'pi',
-        frameworkName: 'Pi',
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
         cells: [
-          '扩展钩子 / OpenClaw 8 层策略链',
-          '核心无内置弹窗；TS tool_call 事件按任意代码逻辑拦截，OpenClaw 支持 8 层策略',
-          '由用户随时通过 steer() 实时插队打断错误方向',
-          '以运行中实时 Steering 纠偏取代事前逐条 Y/N 弹窗阻塞',
+          'Session Commit 同步落盘，ExtractLoop 异步提取画像/事件/经验轨迹',
+          '按 viking:// URI 路径定位同主题目录，结构化 Repair 循环纠偏',
+          'MemoryUpdater 生成增量 Patch 合并目标文件，保留经验血缘 lineage',
+          '中（会话级批量提炼，异步不阻塞前端响应）',
         ],
       },
       {
-        frameworkId: 'openhands',
-        frameworkName: 'OpenHands',
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
         cells: [
-          'V1 SecurityAnalyzer + 确认策略',
-          '对每个 Action 做 LOW / MEDIUM / HIGH 三级语义风险评估',
-          '内置最大步数、重复动作检测与 Condenser 状态收敛保护',
-          'ConfirmRisky 仅高危暂停；支持 Web 端随时接管容器实时终端',
+          '文档/片段异步批量提取 Entity 与 Relation（JSON 提取+截断恢复）',
+          '按标准化实体名与 (src, tgt) 边键全局哈希归并，Anchor Lock 锁保护',
+          '_handle_entity_relation_summary() 将新旧描述合并压缩，不支持物理时态失效',
+          '中（支持缓存 Chunk 跳过与增量合入，远低于全量 GraphRAG）',
         ],
       },
       {
-        frameworkId: 'goose',
-        frameworkName: 'Goose',
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
         cells: [
-          '三档模式 + 逐工具授权表',
-          'Manual / Smart / Autonomous 模式 + Always Allow / Ask Before / Never Allow',
-          '依赖模式边界与 MCP 工具执行超时/错误回传',
-          'Smart 模式下自动放行只读工具，写操作与外部变更弹窗审批',
+          'cognify() DAG 管线批量抽取（可选本地 GLiNER 替代 LLM 降本）',
+          'Ontology 本体解析器 + 同名/别名图节点合并与结构对账',
+          '提供专门 Conflicts API 检测矛盾节点，并靠 memify() 后台重整',
+          '高（cognify + memify 双管线，适合离线/准实时批处理）',
         ],
       },
       {
-        frameworkId: 'langgraph',
-        frameworkName: 'LangGraph',
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
         cells: [
-          '图级状态断点 interrupt()',
-          '可精确指定任意 Node 前或运行中动态抛出中断并携带任意审批上下文',
-          'Graph recursion_limit 最大超步数硬熔断',
-          '原生支持数据库持久化挂起数天，人工审批后从精确断点恢复续跑',
+          'add_episode() 实时增量抽取，按 Saga 顺序链防并发竞态',
+          'dedup_helpers：MinHash/LSH + 向量余弦 + LLM 实体消歧三段式去重',
+          '非破坏式双时态失效：旧边保留并打上 invalid_at=new.valid_at 与 expired_at',
+          '高（单次 Episode 涉及实体、边、消歧、矛盾检测多步 LLM）',
         ],
       },
       {
-        frameworkId: 'crewai',
-        frameworkName: 'CrewAI',
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
         cells: [
-          'Task 级回调与 guardrail 校验',
-          '按 Task 配置 human_input=True 与输出校验 guardrail 函数',
-          '支持 max_iter 最大迭代数与 max_rpm 速率上限',
-          '任务产出提交前阻塞等待人类审阅文本并支持多轮打回重写',
+          'Agent 在推理步自主决定调用 core_memory_replace / 编辑 MemFS 文件',
+          '由 Agent 提示词策略与 memory-constraints 规则约束结构一致性',
+          'Git Commit 留痕；多端并行改动由 memory-conflict-repair 自动解决',
+          '零旁路额外调用（复用 Agent 主推理步，但占用对话上下文步数）',
         ],
       },
       {
-        frameworkId: 'autogen',
-        frameworkName: 'AutoGen',
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
         cells: [
-          'Middleware 中间件 + UserProxyAgent',
-          'Core Middleware 可在工具/消息前后进行鉴权、脱敏与策略拦截',
-          '组合式 TerminationCondition（消息数/Token/关键词/移交）防群聊失控',
-          'UserProxyAgent 随时插话或通过 HandoffTermination 将控制权交还人类',
+          'MemScheduler 监听对话队列，异步触发 Extractor 写入树形节点',
+          'candidate-pool + similarity.ts 候选池比对与签名去重',
+          'Reorganizer 异步合并冲突树枝并由 relation_reason_detector 补全推理边',
+          '中高（同步聊天与异步 Scheduler 解耦，前端体感无阻塞）',
         ],
       },
     ],
   },
   {
-    id: 'scheduling',
-    title: '三、任务调度、并发模型与服务化接口对比',
-    shortTitle: '调度、并发与 API',
-    subtitle: '考察异步子任务并发、主动定时巡检（Cron/after/at/every）、实时插队控制与无头 HTTP/RPC 服务能力。',
+    id: 'storage_pg_neo4j',
+    title: '专题三：底层存储架构深度对比（PostgreSQL vs Neo4j vs 专有向量 vs 文件系统）',
+    shortTitle: '存储对比：PG vs Neo4j',
+    subtitle: '深入对比 PostgreSQL（pgvector / tsvector / CTE / Apache AGE）、Neo4j、FalkorDB/Kuzu、Qdrant 与文件系统方案在工程落地中的权衡',
     engineeringTakeaway:
-      '过去 Agent 只能“一问一答被动响应”，如今分化出三类高级调度能力：① 主动定时调度（dsh 的 after/at/every 与 LangGraph Platform Cron）；② 运行时实时插队（Pi 的 steer vs followUp 双队列）；③ 标准服务端化（OpenCode opencode serve 的 OpenAPI 3.1 与 Pi RPC）。',
-    columns: ['核心调度范式', '并发与队列控制机制', '主动定时 / 后台作业能力', '无头运行与服务化接口'],
+      '“先上单库 PostgreSQL（Hindsight / Letta / Mem0 PGVector / LightRAG PG+AGE），仅当业务确实存在 3 跳以上高频动态实体推理或严格双时态图遍历时再引入 Neo4j / FalkorDB”是 2026 生产架构的普遍共识。',
+    columns: ['默认 / 主推存储引擎', 'PostgreSQL (pgvector/AGE) 适配度', 'Neo4j / 图引擎适配度', '运维复杂度与一致性保障'],
     rows: [
       {
-        frameworkId: 'opencode',
-        frameworkName: 'OpenCode',
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
         cells: [
-          '事件总线 + 异步子会话委派',
-          'task 工具拉起后台子会话，通过 max_parallel_subagents 限制并发度',
-          '支持子任务异步后台运行并在空闲时回传合成结果至父会话',
-          '原生 opencode serve 暴露完整 OpenAPI 3.1 HTTP/SSE 规范服务端',
+          'Qdrant / PGVector + SQLiteManager（历史审计）',
+          '一级支持：pgvector.py 支持 HNSW / IVFFlat / DiskANN',
+          '开源版以向量+实体向量集合为主，完整图存储偏向托管/商业版',
+          '低：单向量库 + 本地 SQLite 即可跑通，迁移成本低',
         ],
       },
       {
-        frameworkId: 'dsh',
-        frameworkName: 'dsh',
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
         cells: [
-          'Cordis 异步事件 + 作业调度器',
-          '子代理队列支持准入、取消（interrupt_agent）与深度（maxDepth）控制',
-          '原生 @deepseek-ai/dsh-schedule 支持 after / at / every 语义化定时触发',
-          '支持 dsh web 本地工作台、Headless CLI 与 dsh-agent-sdk 嵌入',
+          '全栈单库 PostgreSQL（asyncpg + pgvector + tsvector + 递归 CTE）',
+          '极致标杆：分 fact_type 部分 HNSW 索引 + GIN + 递归 CTE 取代独立图库',
+          '架构级不引入 Neo4j，所有图扩散均通过 SQL 递归 CTE 与索引完成',
+          '极佳：单连接串强 ACID 事务，天然支持读写副本分离',
         ],
       },
       {
-        frameworkId: 'pi',
-        frameworkName: 'Pi',
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
         cells: [
-          '单循环流式 + 双队列 drain 原语',
-          'Enter 触发 steer() 立即中断后续队列；Alt+Enter 触发 followUp() 顺序排空',
-          '核心刻意不做重型后台调度，专注交互式响应零阻塞',
-          '提供 Interactive、Print (-p)、JSON 与标准 RPC 进程嵌入模式',
+          'VikingFS（AGFS 内容层）+ VikingDB / 本地向量（索引层）',
+          '提供 pgvector_adapter.py 与 compile_store_postgres.py 完整适配',
+          '以目录树路径拓扑与交叉引用代替属性图数据库',
+          '中：本地开发可 SQLite 单机运行；分布式部署需协调 FS 与向量索引同步',
         ],
       },
       {
-        frameworkId: 'openhands',
-        frameworkName: 'OpenHands',
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
         cells: [
-          'EventStream 异步循环 + 云容器池',
-          '支持分布式拉起数十个隔离容器并发执行代码修复与测试基准评测',
-          '会话与容器生命周期分离，天然支持长时异步无人值守后台执行',
-          '完整 REST / WebSocket API、GitHub Webhook 集成与 V1 Python SDK',
+          '本地 NanoVectorDB + NetworkX；生产可选 PG 全家桶或 Neo4j+Qdrant',
+          '极佳：postgres_impl.py 同时支持 PGKV + PGVector(strict_order) + Apache AGE 图扩展',
+          '原生支持 neo4j_impl.py / memgraph_impl.py，并提供跨图库迁移脚本',
+          '中：可从零依赖 JSON/NetworkX 一键平滑升级到单库 PG 或 Neo4j',
         ],
       },
       {
-        frameworkId: 'goose',
-        frameworkName: 'Goose',
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
         cells: [
-          'Rust Tokio 异步引擎 + Recipes',
-          '高并发异步调用多个 MCP 工具；Sub-recipes 支持顺序或子任务编排',
-          '可通过 YAML Recipe + 外部 CI/Cron 定时触发自动化运维任务',
-          '提供跨平台桌面 GUI、CLI 与 goose run --recipe 无头批处理',
+          '默认嵌入式 SQLite + LanceDB + Kuzu；生产 Neo4j + PG/Qdrant',
+          '支持 Postgres 作为关系库与 PGVector 向量引擎，含 postgres_demo 图探索',
+          '生产主推 Neo4jAdapter（内置死锁重试与 Aura 支持）及轻量嵌入式 Kuzu',
+          '偏高：三库抽象需管理关系、向量、图三方事务边界与清理一致性',
         ],
       },
       {
-        frameworkId: 'langgraph',
-        frameworkName: 'LangGraph',
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
         cells: [
-          'Pregel 超步（Superstep）模型',
-          '同层节点自动并行；Send() API 运行时动态 Map-Reduce 扇出 N 个子图',
-          'LangGraph Platform 原生内置后台任务队列、Webhook 与 Cron 定时任务',
-          '原生提供流式 HTTP 服务与后台异步线程管理 API',
+          '原生图库一体化（Neo4j 5.26+ / FalkorDB / Neptune / Kuzu）',
+          '官方不支持 PostgreSQL（强依赖图内原生向量 + 全文 + 邻接遍历）',
+          '行业最高水准：图库本身同时充当向量索引、Lucene 全文与双时态图存储',
+          '中偏高：需独立运维 Neo4j 5.26+ 或 Redis/FalkorDB 集群，但无需外挂向量库',
         ],
       },
       {
-        frameworkId: 'crewai',
-        frameworkName: 'CrewAI',
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
         cells: [
-          'Crews 模式 + Flows 事件路由',
-          'Task 支持 async_execution=True 异步并行；Flows @router 驱动条件分支',
-          '依托 CrewAI Enterprise 或外部定时触发器调度 kickoff_async()',
-          '提供 Enterprise 托管 API、Webhook 与低代码可视化控制台',
+          '2026 本地端 Git MemFS（Markdown）；服务端 PostgreSQL + pgvector',
+          '服务端原生强耦合 PostgreSQL + pgvector（AWS Aurora 生产推荐方案）',
+          '不使用图库，由 Agent 工具与层次化记忆块/目录树维护结构关联',
+          '低（本地 Git 零外部库，或标准 Postgres 单库服务端）',
         ],
       },
       {
-        frameworkId: 'autogen',
-        frameworkName: 'AutoGen',
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
         cells: [
-          '分布式 Actor Pub-Sub + 群聊选人',
-          'Core 层天然异步并发；SelectorGroupChat 与 Magentic-One 动态选择发言者',
-          '支持分布式 Worker 长驻监听主题事件并异步唤醒协作',
-          '支持 gRPC 分布式运行时与 AutoGen Studio 调试及 API 导出',
+          'Neo4j/PolarDB/Postgres（树图）+ Qdrant/Milvus（向量）+ KV/LoRA',
+          '提供 graph_dbs/postgres.py（PostgresGraphDB）与 PolarDB 适配器',
+          '核心 TreeTextMemory 深度依托 Neo4j 存储树状父子与跨节点推理边',
+          '高：全量部署需协同图库、向量库、Scheduler 与可选推理显存缓存',
         ],
       },
     ],
   },
   {
-    id: 'memory',
-    title: '四、记忆管理、状态回滚与上下文压缩优化对比',
-    shortTitle: '记忆、压缩与快照',
-    subtitle: '对比会话分支回滚（Shadow-Git / DAG JSONL）、上下文防膨胀（Condenser / KV Cache）与跨会话治理（TTL / Jaccard）。',
+    id: 'retrieval_fusion',
+    title: '专题四：多路混合召回、图扩散、RRF 融合与上下文预算装配',
+    shortTitle: '多路召回与重排融合',
+    subtitle: '解析记忆检索如何从单路 Cosine Top-K 演进到“语义+BM25+图跳数+时序+RRF+Cross-Encoder+Token 预算控制”',
     engineeringTakeaway:
-      '记忆系统已拆分为三个正交层：①【可回滚状态快照】（OpenCode Shadow-Git /undo、Pi DAG JSONL /tree + branchSummary、LangGraph Checkpointer）；②【上下文压缩与缓存经济性】（dsh 静态 System Prompt 保 KV Cache、OpenHands LLMSummarizingCondenser、Pi SKILL.md 渐进披露）；③【跨会话长期治理】（dsh dsh-agent-memory 的 TTL + Jaccard 去重、OpenHands MEMORY.md）。',
-    columns: ['会话存储与回滚/分支', '上下文压缩与 KV Cache 优化', '项目规则与渐进披露', '跨会话长期记忆与治理'],
+      '单一向量相似度在精确专有名词、人名、代码标识符及时间范围查询上极易失效。生产级引擎已普遍标配至少 3 路混合召回 + RRF/Cross-Encoder，并在注入前引入渐进式目录披露或严格 Token 预算门控。',
+    columns: ['并发召回通道', '融合与精排机制', '检索期是否调用 LLM', '上下文注入防膨胀设计'],
     rows: [
       {
-        frameworkId: 'opencode',
-        frameworkName: 'OpenCode',
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
         cells: [
-          '三层 Part 模型 + Shadow-Git 快照（/undo, /redo 联动回滚代码与对话）',
-          '超窗自动 Compaction 摘要（本地模型偶发 Token 误报循环需注意）',
-          '自动发现 AGENTS.md / CLAUDE.md 与 .opencode/skills/',
-          '依赖挂载 Engram 等外部记忆型 MCP 服务器持久化代码库知识图谱',
+          'Dense 向量相似 + Metadata 作用域过滤 + Entity 关联查找',
+          '向量距离阈值（threshold）过滤 + 可选 Cohere / BGE / LLM Reranker',
+          '默认否（仅当配置 LLM Reranker 时调用）',
+          '依赖 limit / threshold 截断与 expiration_date 自动剔除',
         ],
       },
       {
-        frameworkId: 'dsh',
-        frameworkName: 'dsh',
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
         cells: [
-          'Event-Sourced 不可变轨迹日志，原生支持精确回放、Fork 与 SQLite 查询',
-          '静态 System Prompt 与动态消息严格分区，最大化保护 Provider KV Cache 命中率',
-          '内置 dsh-agent-instructions 加载静态工程规范（AGENTS.md）',
-          'dsh-agent-memory 提供 Zod 校验、TTL(expiresAt)、Jaccard 去重与 maxDepth 限制',
+          'TEMPR 4 路并行：pgvector 语义 + tsvector BM25 + 图扩展 + 时间窗筛选',
+          'Reciprocal Rank Fusion (RRF) + Cross-Encoder（Jina/MLX/API）精排',
+          'Recall 否（仅 Reflect 综合模式调用 Agentic LLM 循环）',
+          '优先读预计算 Mental Model + fact_budget 精确配额拦截',
         ],
       },
       {
-        frameworkId: 'pi',
-        frameworkName: 'Pi',
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
         cells: [
-          'DAG JSONL 树（id/parentId），/tree 任意跳转、/fork 分叉并生成 branchSummary',
-          '自动压缩 + session_before_compact 钩子可挂载代码感知摘要模型',
-          '多层级向上发现 AGENTS.md + SKILL.md 渐进披露压低初始 Token',
-          '扩展或 OpenClaw 提供 FTS5 全文 + Chroma 向量混合长记忆召回',
+          'IntentAnalyzer 意图改写 + 目录树优先队列递归 + 稀疏/稠密向量',
+          'QUICK 向量直出 / THINKING Rerank 重排 + 时间衰减权重',
+          '意图分析期可选轻量 LLM，遍历匹配本身靠向量与树形摘要',
+          '核心优势：L0/L1/L2 三级按需展开 + ContextAssembler Budget 硬控制',
         ],
       },
       {
-        frameworkId: 'openhands',
-        frameworkName: 'OpenHands',
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
         cells: [
-          'Action/Observation 不可变 EventStream 日志，支持完整过程回放',
-          '专用 Condenser（LLMSummarizingCondenser）保留首部目标并压缩冗长日志',
-          '通过工作区上下文及双层记忆自动注入仓库惯例',
-          '原生双层人类可读 MEMORY.md（用户级 + 项目级）与每日 Markdown 日志',
+          '实体向量（Low）+ 关系向量（High）+ 原文 Chunk（Mix）+ 1-hop 子图',
+          '关键字匹配分 + 图度加权 + 可插拔 Reranker',
+          '查询需先提取 high/low 关键词（约 1 次轻量 LLM），可开启关键词缓存',
+          '按实体/关系/Chunk 三类独立 Token 上限（max_token_for_text_unit 等）严格裁剪',
         ],
       },
       {
-        frameworkId: 'goose',
-        frameworkName: 'Goose',
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
         cells: [
-          '本地持久化会话记录，代码回滚依托常规 Git 工作流',
-          'Rust (oi-kit) 原生高性能历史摘要压缩，延迟与内存开销极低',
-          '通过 YAML Recipe 固化工作流指令与上下文约束',
-          '内置 Memory MCP 扩展，自动沉淀环境偏好与常用运维命令',
+          'Triplet 向量 + BM25 + bounded_neighborhood 有界邻域 + Degree Seeds',
+          '局部评分 + SummarizedTriplet 压缩或 GraphCompletion 推理',
+          'GRAPH_COMPLETION 模式调用 LLM 总结；CHUNKS/TRIPLET 可零 LLM 返回',
+          'bounded_neighborhood 限制最大节点展开数防大图上下文爆炸',
         ],
       },
       {
-        frameworkId: 'langgraph',
-        frameworkName: 'LangGraph',
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
         cells: [
-          'Checkpointer（Postgres/Redis）按 Superstep 落盘，支持时间旅行修改 State 重跑',
-          '通过 State Reducer + trim_messages / RemoveMessage 精确编程裁剪',
-          '由开发者在系统节点 Prompt 中显式管理',
-          '线程级 Checkpointer（短期）与跨线程 BaseStore（Namespace + 向量）严格分离',
+          'Edge Cosine + BM25 Lucene + BFS 邻域扩展 + Temporal Window Filter',
+          'RRF / MMR 去重 / Node Distance 图距离衰减 / Cross-Encoder',
+          '检索期完全零 LLM 调用，纯图+向量毫秒级返回',
+          '返回精炼 Fact 句子与时间窗区间，天然比整段 Chunk 节省 60%+ Token',
         ],
       },
       {
-        frameworkId: 'crewai',
-        frameworkName: 'CrewAI',
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
         cells: [
-          'Flows @persist 装饰器持久化状态；Crew 内部过程偏黑盒',
-          '开启 respect_context_window=True 在超窗时自动摘要中间步骤',
-          '通过 agents.yaml / tasks.yaml + Knowledge RAG 数据源注入',
-          'memory=True 开箱即得 Chroma 短期 + SQLite 长期经验 + Entity 实体三层记忆',
+          '常驻 Core/System 块直注 + Agent 主动发起 archival_memory_search / grep',
+          'pgvector 余弦排序 + 时间范围分页游标',
+          '由 Agent 自主决定何时检索与翻页，属于 Agentic Pull 模式',
+          'MEMORY_TREE_MAX_LINES/CHARS 硬限制与 max-context 自动触发压缩',
         ],
       },
       {
-        frameworkId: 'autogen',
-        frameworkName: 'AutoGen',
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
         cells: [
-          'Team / Agent 全量支持 save_state() 与 load_state() 序列化恢复',
-          '可插拔 Context 裁剪器（Buffered / HeadAndTail / TokenLimited）',
-          '通过 Agent system_message 与工具描述注入',
-          '标准化 Memory 协议对接 ListMemory、ChromaDB、Redis 与 Mem0',
+          'Qdrant 向量 + BM25 + Neo4j/PG 相关子图 + 可选联网搜索',
+          'TaskGoalParser + Reranker + Reasoner +（本地版 RRF+MMR+Recency）',
+          'TaskGoalParser 与 Reasoner 模式可选启用 LLM 语义重推',
+          'Activation KV Cache 模式免除重复前缀 Token 重算成本',
         ],
       },
     ],
   },
   {
-    id: 'multiagent',
-    title: '五、多智能体协作拓扑与异构互操作协议对比',
-    shortTitle: '多智能体协作',
-    subtitle: '对比子智能体委派原语、Supervisor/Swarm/群聊拓扑、跨模型路由与 MCP/ACP 异构协作能力。',
+    id: 'consolidation_decay',
+    title: '专题五：遗忘机制、时间衰减与后台异步巩固（Consolidation）',
+    shortTitle: '遗忘衰减与异步巩固',
+    subtitle: '揭示长期运行数月后记忆库不发生“信噪比崩塌”的后台治理机制：巩固、抽象与 TTL 清理',
     engineeringTakeaway:
-      '多智能体并非越多越好：Pi 在核心层刻意剔除内置子代理以防上下文膨胀（交给 OpenClaw 处理），而 dsh 与 OpenCode 则把“可受控、可配置不同模型与降权权限的子代理”做成一等公民；在通用编排侧，LangGraph 的 Subgraph/Swarm 与 AutoGen 的 GroupChat/Actor 仍是最强大的拓扑底座。',
-    columns: ['原生协作拓扑', '子代理控制原语 / 配置方式', '异构模型分配与权限隔离', '跨框架/跨进程协议支持'],
+      '只增不减的记忆库在三个月后必然引发检索噪声飙升。2026 年最前沿的工程实践是“写时快速落盘 + 后台异步巩固归纳（Hindsight Consolidator / Cognee Memify / OpenViking Evolution）”，同时保留时间衰减或 Git 版本快照。',
+    columns: ['异步巩固 / 反刍机制', '时间衰减 / 遗忘策略', '跨会话抽象产物', '防信噪比退化能力'],
     rows: [
       {
-        frameworkId: 'opencode',
-        frameworkName: 'OpenCode',
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
         cells: [
-          '主从层次委派（Primary <-> Subagents）',
-          'Markdown 文件（.opencode/agents/）或 opencode.json 定义，支持 @mention 与 task 工具',
-          '支持按子智能体指定不同模型（如 Haiku 检索/Sonnet 编码）并下发更严 deny 权限',
-          '原生 MCP 工具协议 + OpenAPI 3.1 Server',
+          '无后台反刍循环，全部依赖写入期即时 UPDATE/DELETE 合并',
+          '支持每条记忆配置 expiration_date（检索期自动剔除过期项）',
+          '扁平更新后的最新 Fact 与 entity_store 关联列表',
+          '中等：能合并明显重复，但缺乏跨会话高层规律归纳',
         ],
       },
       {
-        frameworkId: 'dsh',
-        frameworkName: 'dsh',
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
         cells: [
-          '递归受控树状委派 + 异构桥接',
-          '完整控制原语：subagent / send_message / interrupt_agent / list_agents / report',
-          '支持独立 Profile、模型路由、深度（maxDepth）限制与隔离权限策略',
-          '原生支持桥接委派至外部 Claude Code / Codex + MCP 集成',
+          '后台 Consolidation Worker 自动聚类零散 Facts 生成 Observations，并触发 Mental Model 异步刷新',
+          '支持时序相关性排序与失效记录（invalidated_at）过滤',
+          'Observations（带引文计数）+ Mental Models（结构化常驻摘要）',
+          '极强：三层蒸馏机制从根本上避免原始对话碎片淹没关键认知',
         ],
       },
       {
-        frameworkId: 'pi',
-        frameworkName: 'Pi',
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
         cells: [
-          '核心单智能体纯粹循环（可外包扩展）',
-          '核心无内建 Subagent；可通过 TS 扩展封装工具或由 OpenClaw 注册表接管',
-          'pi-ai 统一 4 大协议支持跨供应商上下文无缝切换；OpenClaw 提供 8 层子代理策略',
-          'RPC 模式嵌入 + OpenClaw 原生支持 ACP（Agent Client Protocol）',
+          'ExtractLoop + agent_evolution_service 后台提炼任务经验并同步更新目录 .abstract.md/.overview.md',
+          '内置 scheduling/expiry TTL 清理服务与 events_time_decay_protection',
+          '目录分级摘要与可复用经验 Skill Patch',
+          '强：目录级摘要使历史冷数据退守 L2 不干扰日常检索',
         ],
       },
       {
-        frameworkId: 'openhands',
-        frameworkName: 'OpenHands',
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
         cells: [
-          '层次化专职委派',
-          '通过 AgentDelegateAction 在 CodeAct / Browsing / Verifier 代理间委派任务',
-          '不同角色可配置独立 LLM 配置并映射共享或隔离沙箱工作区',
-          '支持 MCP 扩展 + V1 SDK 自定义多代理事件流编排',
+          '仅在重复实体/边合并超阈值时触发 _summarize_descriptions 文本压缩',
+          '无内置时间衰减权重；依赖手动文档删除与局部图重建',
+          '合并精炼后的全局实体/关系描述向量',
+          '中等：偏静态文档/知识图谱积累，不擅长时间敏感对话遗忘',
         ],
       },
       {
-        frameworkId: 'goose',
-        frameworkName: 'Goose',
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
         cells: [
-          '单核为主 + Sub-recipes / Subagents',
-          '通过 Subagents MCP 工具集与参数化 Sub-recipes 拆分角色子任务',
-          '支持为不同 Recipe 或扩展指定针对性指令边界与权限模式',
-          '强推 MCP 工具总线与开放 ACP 协议接入外部多智能体网格',
+          '专属 cognee.memify() 管道执行图谱自省、规则提取与记忆信用（memory_credit）加权',
+          '依赖数据集级清理与 memify 剪枝',
+          '高层关联边、推理规则与技能改进节点',
+          '较强：通过 Memify 持续提升图谱拓扑紧凑度',
         ],
       },
       {
-        frameworkId: 'langgraph',
-        frameworkName: 'LangGraph',
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
         cells: [
-          'Supervisor / Swarm / 层级子图全拓扑',
-          '使用 Subgraph 隔离状态，通过 Command(goto=...) 实现显式控制权移交（Handoff）',
-          '每个节点/子图均可自由绑定任意模型、专用工具与独立状态字段',
-          'MCP 适配器 + LangGraph Platform 跨服务调用',
+          '支持异步更新 CommunityNode 社区摘要（build_communities）',
+          '不主动衰减/删除，而是精准将推翻事实标记 invalid_at 与 expired_at',
+          '结构化实体聚落社区与完整有效/失效时间轴',
+          '极强：检索默认聚焦有效区间，噪声旧事实天然被时态过滤隔离',
         ],
       },
       {
-        frameworkId: 'crewai',
-        frameworkName: 'CrewAI',
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
         cells: [
-          'Sequential / Hierarchical / Flows 多团队',
-          'allow_delegation=True 自主委派或 Manager LLM 统筹调度',
-          '每个 Agent 可单独配置 LLM、专属 Tools、角色目标与记忆开关',
-          '支持 MCP 工具接入与 Flows 多 Crew 状态传递',
+          'Agent 在上下文超限时自我总结，并将结论写回 Core Block / MemFS',
+          'Agent 自主执行 memory_replace 删改旧条目；Git 保留历史快照不丢失',
+          '高度精炼的 Core Memory Markdown 文件',
+          '强：人机均可直接审查并裁剪过时的 Markdown 记忆文件',
         ],
       },
       {
-        frameworkId: 'autogen',
-        frameworkName: 'AutoGen',
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
         cells: [
-          'GroupChat / Actor Pub-Sub / Magentic-One / Swarm',
-          'RoundRobin / SelectorGroupChat / Swarm Handoff / 分布式主题订阅',
-          '异构 Agent（Coder / Critic / UserProxy）绑定不同模型与执行器',
-          'gRPC 跨进程分布式运行时（统一 Python 与 .NET）+ MCP Workbench',
+          'MemScheduler + Reorganizer 后台重构树枝；支持将高频 Textual 蒸馏为 KV Cache / LoRA',
+          'PostgresGraphDB 内置 remove_oldest_memory() 容量淘汰，TS 插件版内置 recency.ts 时间衰减',
+          '树形主题摘要、预热 KVCacheItem 与微调参数权重',
+          '强：多基质晋升让热知识零文本占用直接进入激活/参数层',
         ],
       },
     ],
+  },
+  {
+    id: 'multi_agent_isolation',
+    title: '专题六：多租户隔离、权限边界与多智能体记忆共享拓扑',
+    shortTitle: '多智能体与隔离边界',
+    subtitle: '对比多 User / 多 Agent 协作时如何保证私有隐私不越权泄露，同时支持团队共享认知沉淀',
+    engineeringTakeaway:
+      '记忆系统一旦进入多智能体或企业多租户场景，必须具备严格的物理或作用域硬隔离（user_id/bank_id/group_id/cube_id）。其中 MemOS（MemCube 挂载）、Letta（Shared Block/Git 分支）与 Cognee（每数据集独立库）提供了最丰富的共享拓扑。',
+    columns: ['租户 / 会话隔离主键', '跨 Agent 记忆共享机制', '安全越权防线', '典型协作拓扑'],
+    rows: [
+      {
+        frameworkId: 'mem0',
+        frameworkName: 'Mem0',
+        cells: [
+          'user_id / agent_id / run_id 三元组 Scope 过滤键',
+          '多个 Agent 传入相同的 user_id 或共享自定义 metadata 标识即可读写公共事实',
+          '强制校验至少一个 Scope 键 + 敏感字段自动剔除',
+          '扁平共享池：多专职 Agent 共同维护同一个用户的统一画像',
+        ],
+      },
+      {
+        frameworkId: 'hindsight',
+        frameworkName: 'Hindsight',
+        cells: [
+          'bank_id（记忆银行）+ tags / tag_groups 二级标签组',
+          '多 Agent 共享同一 bank_id 或通过 tags_match="all"/"any" 精细订阅不同维度事实',
+          '所有索引（含部分 HNSW 与链接表）均以 bank_id 分区 + 请求级鉴权与审计日志',
+          'Bank 分区协作：私有经验库与团队公共 Mental Model 库分离挂载',
+        ],
+      },
+      {
+        frameworkId: 'openviking',
+        frameworkName: 'OpenViking',
+        cells: [
+          'viking://user/{id}/ 与 viking://agent/{id}/ 层次化路径 + 账户哈希',
+          '多 Agent 挂载共享资源目录（viking://resources/...）与公共 Skills 空间',
+          'VikingDBManagerProxy 绑定 RequestContext、Scope DSL 与隐私会话还原控制',
+          '共享虚拟文件系统：类 Unix 权限目录共享知识与经验库',
+        ],
+      },
+      {
+        frameworkId: 'lightrag',
+        frameworkName: 'LightRAG',
+        cells: [
+          'workspace 字段（物理表前缀 / Neo4j 标签隔离）',
+          '多 Agent 指向同一 workspace 共享知识图谱，各自保留会话外层状态',
+          'Anchor Lock + Write Seq 防并发多写覆盖损坏节点',
+          '集中式领域知识图谱 + 独立多会话调用端',
+        ],
+      },
+      {
+        frameworkId: 'cognee',
+        frameworkName: 'Cognee',
+        cells: [
+          'User + Dataset 级权限模型 + DatasetDatabaseHandler 独立库隔离',
+          '支持多 Agent 访问授权共享 Dataset，或在 Kuzu 模式下物理隔离每数据集库文件',
+          '服务端 JWT/API Key 鉴权 + 数据集访问控制列表',
+          '联邦/共享数据集图谱：不同 Agent 按权限读取特定业务子图',
+        ],
+      },
+      {
+        frameworkId: 'graphiti',
+        frameworkName: 'Graphiti',
+        cells: [
+          'group_id（强制挂载于全部节点与边）',
+          '多个 Agent 写入同一 group_id，通过 Saga 顺序链保证情节因果有序合并',
+          'SearchFilters 强制约束 group_ids 白名单，防止跨租户图遍历泄露',
+          '实时协同事件流：A 智能体刚写入的变更新状态，B 智能体毫秒级可见',
+        ],
+      },
+      {
+        frameworkId: 'letta',
+        frameworkName: 'Letta',
+        cells: [
+          'agent_id 独立文件夹（.letta/agents/{id}/）+ Scoped Repository Dir',
+          '多个 Agent 挂载同一个 Shared Memory Block，或通过 Git 远端仓库 sync 同步共享目录',
+          'memory-constraints-audit 与权限白名单校验（memory-auth.ts）',
+          '主从/团队共享记忆块：Coordinator 与 Subagent 共享项目上下文块',
+        ],
+      },
+      {
+        frameworkId: 'memos',
+        frameworkName: 'MemOS',
+        cells: [
+          'user_id + cube_id 双重校验（_validate_cube_access）',
+          '同一个 MemCube 可按权限注册给多个用户或智能体，支持即插即用导入导出',
+          '中间件鉴权（middleware/auth.py）+ Cube 访问矩阵隔离',
+          '可插拔记忆盘模式：为不同任务 Agent 动态挂载专属领域 MemCube',
+        ],
+      },
+    ],
+  },
+];
+
+export const TASK_PROFILES: TaskProfile[] = [
+  {
+    id: 'chat-personalization',
+    label: '多轮对话个性化',
+    shortDesc: '记住用户偏好、习惯、历史沟通细节并跨会话连贯回复',
+    keyRequirements: '低接入成本、事实去重合并、高生态兼容性',
+    evaluations: {
+      mem0: { score: 96, reason: '开箱即用事实抽取 + ADD/UPDATE/DELETE 去重，跨会话用户画像接入最快' },
+      hindsight: { score: 92, reason: 'Observations 自动归纳偏好且 Mental Model 零延迟加载，质量极高' },
+      openviking: { score: 85, reason: 'ExtractLoop 自动沉淀用户画像目录，上下文 Token 控制出色' },
+      graphiti: { score: 86, reason: '偏好变更时保留时序轨迹不失忆，检索毫秒级' },
+      letta: { score: 82, reason: 'Core Block 常驻人设与用户档案，适合强人格长期伴随式对话' },
+      memos: { score: 80, reason: '内置 Preference 记忆抽取器与本地插件，但全栈部署偏重' },
+      cognee: { score: 74, reason: '偏向文档与知识图谱 ETL，纯轻对话场景链路偏重' },
+      lightrag: { score: 66, reason: '主打文档/知识图谱检索，缺少原生对话事实覆盖更新机制' },
+    },
+  },
+  {
+    id: 'temporal-facts',
+    label: '强时序与防幻觉',
+    shortDesc: '职位变更、规则修订、价格变化等动态事实不可误用过期结论',
+    keyRequirements: '双时态窗口、非破坏式失效、引文可溯源',
+    evaluations: {
+      graphiti: { score: 98, reason: '原生 valid_at/invalid_at/expired_at 双时态边，冲突旧事实自动失效不删除' },
+      hindsight: { score: 93, reason: '保留原始 Facts 引文链与失效时间戳，Observation 演化可追溯' },
+      letta: { score: 80, reason: 'MemFS 依托 Git Commit 记录每次修改 Diff，支持回看任意历史时点' },
+      openviking: { score: 78, reason: '支持 events_time_decay_protection 与 Patch 血缘，无完整双时态边' },
+      memos: { score: 74, reason: 'Reorganizer 可整理冲突节点，时间窗口精细度略逊于 Graphiti' },
+      cognee: { score: 72, reason: '有 Conflicts 检测接口但缺精细边级有效时间窗口' },
+      mem0: { score: 65, reason: '默认 UPDATE 覆盖与 SQLite 历史表，难以回答跨时间点对比查询' },
+      lightrag: { score: 60, reason: '描述文本增量合并易混淆新旧事实生效时间段' },
+    },
+  },
+  {
+    id: 'multihop-graph',
+    label: '复杂文档与多跳推理',
+    shortDesc: '代码仓库、企业制度、科研文献的跨实体关联推理',
+    keyRequirements: '实体关系抽取、多跳图扩散、本体约束',
+    evaluations: {
+      cognee: { score: 95, reason: 'DataPoint 本体图谱 + 代码 AST 图谱 + Memify 自增强，深度图推理最完整' },
+      lightrag: { score: 94, reason: 'Entity/Relation 双层索引 + Mix 混合子图召回，兼具低成本与高多跳召回' },
+      graphiti: { score: 90, reason: 'Neo4j 原生多跳 BFS + 社区聚类，关联检索延迟极低' },
+      hindsight: { score: 84, reason: 'PG 递归 CTE 支撑 1-3 跳因果/实体扩散，中轻度多跳表现扎实' },
+      memos: { score: 82, reason: 'TreeTextMemory + Neo4j 支持相关子图扩展与推理边补全' },
+      openviking: { score: 78, reason: '依赖目录树层级导航处理文档结构极佳，跨目录任意多跳弱于图库' },
+      mem0: { score: 64, reason: '实体向量仅做 1-hop 关联映射，不适合复杂知识图谱推理' },
+      letta: { score: 62, reason: '无原生知识图谱抽取，需靠 Agent 自己 grep 或查档案向量库' },
+    },
+  },
+  {
+    id: 'pg-single-stack',
+    label: '单栈 PG 低运维落地',
+    shortDesc: '生产环境限定仅使用 PostgreSQL，拒绝额外运维 Neo4j / 独立向量库',
+    keyRequirements: 'PG 原生索引优化、ACID 事务、单一连接串运维',
+    evaluations: {
+      hindsight: { score: 98, reason: '全栈单库 PostgreSQL 极致典范（部分 HNSW + tsvector GIN + 递归 CTE）' },
+      lightrag: { score: 90, reason: 'postgres_impl.py 原生同时支持 PGKV + PGVector + Apache AGE 图扩展' },
+      mem0: { score: 88, reason: 'PGVector 适配器完善（支持 HNSW/DiskANN），可免去 Qdrant 运维' },
+      letta: { score: 86, reason: 'Letta Server 原生深度绑定 PostgreSQL + pgvector，适合云原生部署' },
+      openviking: { score: 80, reason: '提供 pgvector_adapter 与 compile_store_postgres，配合本地/对象存储落地' },
+      memos: { score: 74, reason: '提供 PostgresGraphDB 适配，但默认向量组件仍偏向 Qdrant/Milvus' },
+      cognee: { score: 70, reason: '支持 PGVector 与关系库，但生产图谱完整能力仍重度依赖 Neo4j' },
+      graphiti: { score: 35, reason: '官方不支持 PostgreSQL，必须独立部署 Neo4j 5.26+ 或 FalkorDB' },
+    },
+  },
+  {
+    id: 'autonomous-state',
+    label: '长程自主 Agent 状态',
+    shortDesc: '需要 Agent 自主编辑工作记忆、跨重启保持习惯与经验迭代',
+    keyRequirements: '可编辑工作块、经验沉淀、版本回滚与自我约束',
+    evaluations: {
+      letta: { score: 98, reason: 'Agent 自编辑 Core Memory 与 Git-backed MemFS 是长程自主状态的黄金范式' },
+      openviking: { score: 90, reason: 'agent_evolution_service 自动把历史轨迹沉淀为可复用经验与 Skill' },
+      hindsight: { score: 88, reason: 'Experience 轨道 + Mental Model 持续自我校准，Reflect 支持深度自省' },
+      memos: { score: 84, reason: 'MemCube 支持把高频经验从文本下沉为 KV Cache/LoRA 技能' },
+      cognee: { score: 78, reason: 'Memify 与 skill_improvement 模块支持离线自增强' },
+      mem0: { score: 72, reason: '偏被动旁路工具库，缺少 Agent 主动自我规划与状态重整循环' },
+      graphiti: { score: 70, reason: '作为底层只读/写图引擎极强，但缺少 Agent 工作区与自省外壳' },
+      lightrag: { score: 58, reason: '定位为静态/增量知识检索底座，无自主运行态记忆管理' },
+    },
+  },
+  {
+    id: 'context-budget',
+    label: '上下文 Token 极致省流',
+    shortDesc: '控制注入 Prompt 的冗余噪声，提升大窗口命中率与推理速度',
+    keyRequirements: '分级披露、预计算摘要、KV Cache 复用与精简事实',
+    evaluations: {
+      openviking: { score: 97, reason: 'L0/L1/L2 三级渐进式披露 + ContextAssembler Budget 硬控省流效果顶尖' },
+      memos: { score: 90, reason: '自托管模型下可用 KVCacheMemory 直接复用激活前缀，省去大量重算' },
+      hindsight: { score: 89, reason: 'Mental Model 一段高密度摘要即可替代数十条原始碎片检索' },
+      graphiti: { score: 88, reason: '仅返回去重后的精准关系事实边，大幅压缩 Chunk 噪声' },
+      letta: { score: 86, reason: 'System 块极度精炼常驻，其余海量记忆按需分页拉取' },
+      lightrag: { score: 82, reason: '支持实体/关系/Chunk 三路独立 Token 配额上限控制' },
+      mem0: { score: 78, reason: '原子事实条短小精悍，但缺少目录树级宏观看板' },
+      cognee: { score: 75, reason: 'GraphCompletion 与摘要三元组比纯 Chunk 省流，可调性一般' },
+    },
   },
 ];
 
 export const SCENARIO_RECOMMENDATIONS: ScenarioRecommendation[] = [
   {
-    id: 'daily-cli-coding',
-    title: '个人与团队日常终端编码（模型自由）',
-    context: '希望在终端或桌面端高效写代码、借助 LSP 诊断减少盲改、用 /undo 快速回滚，并灵活切换 Claude/GPT/DeepSeek/本地模型。',
-    primaryId: 'opencode',
-    runnerUpId: 'pi',
+    id: 'saas-pg-prod',
+    title: '企业 SaaS 生产级记忆系统（单栈 PostgreSQL 优先）',
+    context:
+      '团队已有成熟的 PostgreSQL / RDS / Aurora 运维体系，不希望为了 AI 记忆额外引入并维护 Neo4j、Qdrant 等异构数据库集群，同时要求支持语义、关键词与实体关联检索。',
+    primaryId: 'hindsight',
+    runnerUpId: 'mem0',
+    recommendedStorage: 'PostgreSQL 16+（pgvector HNSW + GIN tsvector + 递归 CTE）',
     rationale:
-      'OpenCode 提供最均衡的 TUI/Desktop 体验、内置 LSP 语义诊断、Shadow-Git /undo 回滚与 opencode.json 命令前缀级权限基线；若工程师极度厌恶上下文膨胀且希望全程可控，则选 Pi 配合 DAG /tree 与实时 steer() 干预。',
-    keyConstraints: ['高交互响应速度', '模型供应商不锁定', '代码回滚与命令级权限边界'],
-    pitfallToAvoid: '在 OpenCode 中接入本地小模型时需留意 Token 统计上报异常导致的 Compaction Loop；多任务并行务必配合独立 Git Worktree。',
+      'Hindsight 原生单库利用按 fact_type 划分的部分 HNSW 索引、tsvector 与递归 CTE 完成 TEMPR 四路召回，配合 Mental Models 预计算实现极低读取延迟与强 ACID 一致性；若业务仅需轻量化事实画像，Mem0 + PGVector 接入更轻。',
+    keyConstraints: ['单一数据库连接串', 'ACID 备份与读写分离', '高召回精度与低幻觉'],
+    pitfallToAvoid:
+      '避免在单张大表上直接用 PARTITION BY ROW_NUMBER() 做过滤向量检索，这会导致 PG 退化为全表顺序扫描；应效仿 Hindsight 拆分子查询或启用 pgvector 0.8+ iterative_scan。',
   },
   {
-    id: 'enterprise-swe-sandbox',
-    title: '企业云端自主研发与无人值守修 Bug 平台',
-    context: '在后台批量领取 GitHub Issue，自主克隆仓库、安装未知依赖、运行集成测试、操作浏览器验证并提交 PR。',
-    primaryId: 'openhands',
-    runnerUpId: 'dsh',
+    id: 'dynamic-temporal-crm',
+    title: '强时序企业客服、医疗健康与动态事实追踪 Agent',
+    context:
+      '用户订单状态、公司任职、合规条款或设备拓扑随时间频繁发生推翻与更新，Agent 必须严格区分“过去曾成立的事实”与“当前仍有效的状态”，绝对不能把过期事实当成现状。',
+    primaryId: 'graphiti',
+    runnerUpId: 'hindsight',
+    recommendedStorage: 'Neo4j 5.26+（图+向量+Lucene 三合一）或 FalkorDB（极速内存图）',
     rationale:
-      'OpenHands 原生绑定 Docker 与 Modal/K8s MicroVM 沙箱，辅以 Condenser 冷凝器、SecurityAnalyzer 与双层 MEMORY.md，能彻底隔离恶意代码或破坏性命令；dsh 配合 E2B 沙箱插件亦可胜任并具备更好的定时巡检能力。',
-    keyConstraints: ['强容器/MicroVM 物理隔离', '网络访问控制', '异步批量评测并发'],
-    pitfallToAvoid: '切勿在宿主机直接裸跑无人值守的编码智能体；任何 --auto 或无人值守模式必须运行在无宿主机凭证挂载的容器或 MicroVM 内。',
+      'Graphiti 在属性图边上构建的 Bi-Temporal（valid_at / invalid_at / expired_at）模型允许旧边非破坏式失效，检索期不调用 LLM 即可在毫秒级完成时态切片与多跳关联，解决传统向量库覆盖即遗忘或新旧冲突的顽疾。',
+    keyConstraints: ['双时态历史追溯', '亚秒级在线检索延迟', '实体消歧与矛盾自动失效'],
+    pitfallToAvoid:
+      '写入端 add_episode 会高频调用 LLM，切勿在同步 HTTP 请求中阻塞等待图谱入库，务必通过异步队列与 Saga 顺序链控制并发写。',
   },
   {
-    id: 'custom-agent-kernel',
-    title: '深度二开与自研企业内部专有 Agent 底座',
-    context: '团队不满足于套壳现成应用，希望将 Agent 引擎嵌入自有 IDE、内部研发门户或构建定制化插件平台。',
-    primaryId: 'dsh',
-    runnerUpId: 'pi',
+    id: 'coding-context-os',
+    title: '长程自主 Coding Agent 与桌面个人研发工作台',
+    context:
+      'Agent 需要在数周乃至数月的跨会话任务中持续积累代码库规范、排障经验与个人习惯，要求上下文窗口高度可控、记忆修改过程透明可回滚、支持离线与跨机同步。',
+    primaryId: 'letta',
+    runnerUpId: 'openviking',
+    recommendedStorage: '本地 Git-backed MemFS（Markdown）+ 可选服务端 PostgreSQL(pgvector)',
     rationale:
-      'DeepSeek Harness (dsh) 基于 Cordis 微内核，无需 Fork 即可用 Bundle 补丁替换任意层级，内置 OS 级 Fail-Closed 沙箱、静态 System Prompt KV Cache 分区与事件溯源日志；若追求极致精简与 <700 行可读内核（或嵌入多渠道网关如 OpenClaw），选 Pi (pi-agent-core)。',
-    keyConstraints: ['架构可插拔与免 Fork 维护', 'Event-Sourced 可回溯审计', 'Prompt Cache 成本优化'],
-    pitfallToAvoid: '使用 dsh 的动态自加载插件能力时，需在企业版默认锁死插件白名单或禁用未授权动态加载；接入 OpenCode 服务化则可直接复用 opencode serve OpenAPI 3.1。',
+      'Letta Code 的 Git MemFS 让每条工作记忆变成可审查、可 git diff/revert 的 Markdown 文件，配合 pre-commit 审计避免误删核心规则；若同时需要统一纳管海量项目文档与 Skills，OpenViking 的 L0/L1/L2 分级上下文库是绝佳互补。',
+    keyConstraints: ['记忆透明可审计', 'Token 渐进式披露', '版本控制与跨设备同步'],
+    pitfallToAvoid:
+      '不要让强自主记忆 Agent 在无约束规则下随意重写核心系统目录，应启用类似 Letta memory-constraints-audit 的校验钩子或只读保护路径。',
   },
   {
-    id: 'deterministic-enterprise-workflow',
-    title: '高确定性、跨天人工审批的复杂业务工作流',
-    context: '金融风控审核、企业报销/采购流、复杂多路 RAG 检索管线，要求每一步状态可持久化、可回溯且支持人机长时挂起。',
-    primaryId: 'langgraph',
-    runnerUpId: 'autogen',
+    id: 'enterprise-kg-rag',
+    title: '复杂企业文档、研发知识库与多跳关系图谱问答',
+    context:
+      '数据源以长篇架构文档、代码仓库、PDF 合同与表格为主，查询往往需要跨越多个实体与主题进行全局归纳，同时希望能从本地零成本原型平滑扩展到生产集群。',
+    primaryId: 'lightrag',
+    runnerUpId: 'cognee',
+    recommendedStorage: '单库路线：PG(pgvector+Apache AGE)；重度图分析路线：Neo4j + Qdrant',
     rationale:
-      'LangGraph 的 StateGraph + Postgres Checkpointer + interrupt() 原语是目前唯一在图级时间旅行、跨天级断点挂起恢复与超步并发（Send）上形成事实工业标准的框架。',
-    keyConstraints: ['状态机强确定性', '数据库级 Checkpointer 持久恢复', '全链路合规可审计'],
-    pitfallToAvoid: '避免在简单线性流程中过度使用复杂子图嵌套；做好 State Schema 版本兼容以防旧快照反序列化失败。',
+      'LightRAG 的实体/关系双层键值索引与增量合并算法比传统 GraphRAG 成本低一个数量级，且原生打通了 PG(Apache AGE) 与 Neo4j；若需要更强的 Pydantic 本体约束、GLiNER 降本与 Memify 离线规则提纯，首选 Cognee。',
+    keyConstraints: ['增量低成本建图', '局部细节 + 全局主题双层召回', '本地原型平滑上生产'],
+    pitfallToAvoid:
+      '使用 PostgreSQL + Apache AGE 方案时需注意 PG 主版本与 AGE 扩展的兼容矩阵，生产上线前务必复核版本兼容并做好长文本摘要截断保护。',
   },
   {
-    id: 'role-based-research-crew',
-    title: '多角色内容生产、市场情报研究与快速原型',
-    context: '快速组建“研究员 + 数据分析师 + 撰稿人 + 审校员”虚拟团队，自动采集信息并产出结构化报告或商业简报。',
-    primaryId: 'crewai',
-    runnerUpId: 'autogen',
+    id: 'self-hosted-kv-os',
+    title: '自托管私有大模型（vLLM）高并发推理与多基质记忆平台',
+    context:
+      '企业拥有自建 GPU 推理集群运行开源模型，希望将高频稳定的人设、规范与领域背景直接固化为 KV Cache 或轻量 LoRA 适配器，降低每次对话的 Prefill 延迟与显存浪费。',
+    primaryId: 'memos',
+    runnerUpId: 'openviking',
+    recommendedStorage: 'Neo4j / PostgresGraphDB + Qdrant + vLLM KV Cache / LoRA 存储池',
     rationale:
-      'CrewAI 的角色/任务隐喻与 YAML 声明极其直观，memory=True 开箱即提供短期/长期/实体三层记忆，Flows @router 也能补充必要的分支路由，原型验证速度最快。',
-    keyConstraints: ['低代码快速上线', '结构化 Pydantic 交付', '多角色分工与复盘'],
-    pitfallToAvoid: '谨慎开启无限自主委派（allow_delegation），务必设定 max_iter 与 guardrail 防止多角色互相踢皮球烧光额度。',
-  },
-  {
-    id: 'local-sre-devops',
-    title: '本地 DevOps / SRE 运维排障与多 SaaS 工具串联',
-    context: '工程师在本地桌面或终端连接公司内网 K8s、GitHub、Jira、PagerDuty 与数据库日志进行一站式故障排查与日常运维。',
-    primaryId: 'goose',
-    runnerUpId: 'opencode',
-    rationale:
-      'Goose 由 Linux 基金会 AAIF 托管（Apache-2.0），Rust 内核内存占用极低且响应迅速，天然以 MCP 为中心串联各类内网运维服务，Recipe 机制方便沉淀团队标准排障 SOP。',
-    keyConstraints: ['Apache-2.0 企业开源合规', 'MCP 生态广度', '桌面 GUI + CLI 双形态'],
-    pitfallToAvoid: '本地运行串联生产级 SaaS 的 MCP 工具时，务必保持写入/删除类工具为 Ask Before 或 Never Allow，切勿全局开启 Autonomous 放行。',
+      'MemOS 是目前唯一将 Textual（图/向量）、Activation（KVCacheMemory/vLLMKV）与 Parametric（LoRA）纳入同一 MemCube 调度生命周期的开源架构，能让稳定记忆下沉到模型激活态以换取极低首字延迟。',
+    keyConstraints: ['自托管推理权重可控', 'Prefill 加速与 KV 复用', 'MemCube 标准化迁移'],
+    pitfallToAvoid:
+      '如果业务完全依赖闭源外部商业模型 API（无法读写 KV Cache 与加载 LoRA），切勿强上 MemOS 全量栈，否则会承担不必要的重型组件运维负担。',
   },
 ];
 
 export const TREND_INSIGHTS: TrendInsight[] = [
   {
-    id: 'harness-over-prompt',
+    id: 'pg-renaissance',
     index: '01',
-    title: '从“提示词工程”走向“Harness 工程”：外围设施决定下限，Prompt 越简练越好',
+    title: '“单库 PostgreSQL 复兴”对抗“三库拼接复杂度”',
     summary:
-      '2025–2026 年的实践证明，繁冗的系统提示词反而干扰前沿模型规划（Pi 仅凭 4 个原子工具 + 渐进披露 SKILL.md 即取得极佳表现）。真正拉开工程差距的是外围 Harness 质量：LSP 语义校验、Shadow-Git/DAG 回滚、KV Cache 静态分区及上下文冷凝保真度。',
-    evidence: 'Pi 以 <700 行核心循环崛起；dsh 将系统提示词静态分区以最大化保护 Provider KV Cache 命中率。',
+      '2024–2025 年流行“向量库 + 图数据库 + 关系库”三套底座拼装，2026 年以 Hindsight、Letta、LightRAG(PG+AGE) 为代表掀起了回归 PostgreSQL 的浪潮：依靠 pgvector 0.8 iterative_scan、部分 HNSW 索引、GIN tsvector 与递归 CTE，单库即可满足 80% 生产场景且彻底消除跨库一致性噩梦。',
+    evidence:
+      'Hindsight 全量删繁就简仅支持 PostgreSQL；LightRAG 在 postgres_impl.py 中完整实现了 PGKV + PGVector + Apache AGE 三合一。',
   },
   {
-    id: 'event-sourcing',
+    id: 'bitemporal-and-consolidation',
     index: '02',
-    title: '不可变事件流（Event Sourcing）与 DAG 状态树取代传统可变对话数组',
+    title: '写入即覆写走向终结：双时态失效与后台异步“记忆反刍”成标配',
     summary:
-      'OpenCode（Part + Shadow-Git）、dsh（Append-Only Trajectory）、Pi（DAG JSONL /tree）、OpenHands（EventStream）与 LangGraph（Superstep Checkpoints）不约而同采用不可变状态记录。可观测性、分支试错、时间旅行调试与合规审计由此成为架构原生能力。',
-    evidence: '工程团队不再直接 splice 修改 messages[]，而是从不可变事件流或 DAG 树分支投影当前上下文视图。',
+      '单纯对记忆做覆盖式 UPDATE 会破坏时间因果。领先系统分化出两条演进路径：一是以 Graphiti 为代表的边级 Bi-Temporal（valid_at/invalid_at）非破坏式失效；二是以 Hindsight（Consolidator → Mental Models）和 Cognee（Memify）为代表的“快速入库 + 后台异步聚类蒸馏”。',
+    evidence:
+      'Graphiti edge_operations.py 保留旧边并钉入失效时间戳；Hindsight 通过后台定时刷新 Mental Model 让运行时读取降至单行 SQL 查询。',
   },
   {
-    id: 'sandbox-policy-decoupling',
+    id: 'filesystem-progressive-disclosure',
     index: '03',
-    title: '“逻辑权限门控”与“OS/容器物理沙箱”双层解耦成为安全铁律',
+    title: '文件系统回归（Context as Filesystem）与 L0/L1/L2 渐进式披露',
     summary:
-      '规则配置文件（OpenCode V2、Goose 权限表）负责拦截意图与防呆，OS 内核隔离（dsh Landlock/bwrap/Seatbelt + Fail-Closed）或容器 MicroVM（OpenHands、OpenClaw）负责物理兜底。单一层的防御均不足以应对无人值守或不可信仓库场景。',
-    evidence: 'dsh 在沙箱不可用时直接抛 SANDBOX_UNAVAILABLE Fail-Closed；OpenClaw 为极简的 Pi 外包 8 层策略 + Docker/gVisor。',
+      '扁平 Top-K 向量检索正因黑盒不可调试、Chunk 碎片撑爆上下文而遇冷。OpenViking（viking:// + L0/L1/L2）与 Letta Code（Git-backed MemFS）证明：以人类可读的目录树、Markdown 摘要和 Git 版本管理组织记忆，不仅方便 grep 与 diff 审计，还能将 Context Token 消耗压缩一半以上。',
+    evidence:
+      'OpenViking HierarchicalRetriever 支持按 level=[0,1] 先筛摘要再按预算展开；Letta 2026 主仓全面转向基于 Git 的 MemFS。',
   },
   {
-    id: 'protocol-convergence',
+    id: 'multi-substrate-memory',
     index: '04',
-    title: 'MCP 与 ACP/A2A 正在终结工具适配与跨智能体通信的碎片化',
+    title: '记忆基质突破纯文本边界：向 KV Cache 与轻量参数权重下沉',
     summary:
-      'MCP 已完成工具侧标准化，让 Goose、OpenCode、dsh、LangGraph 与 AutoGen 共享同一套生态工具。而在智能体互联层面，ACP 与跨运行时桥接正让单核引擎（Pi/OpenClaw、Goose）或微内核底座（dsh）能直接调遣异构外部代理协同完成复杂工程。',
-    evidence: 'dsh 已原生支持通过插件将子任务路由至 Claude Code 或 Codex 等外部编码运行时执行。',
+      '伴随 vLLM 等推理引擎支持前缀缓存复用与多 LoRA 热插拔，MemOS 等探索将高频不变的文本记忆（Textual）进一步编译为激活态 KV Cache（Activation）甚至参数适配器（Parametric），使长记忆从“每次拼进 Prompt 的昂贵负担”变成“零开销推理状态”。',
+    evidence:
+      'MemOS 在 MemCube 中统一封装 TreeTextMemory、KVCacheMemory/vLLMKV 与 LoRA ParametricMemory，由 MemScheduler 异步驱动转换。',
   },
 ];
 
 export const ECOSYSTEM_SUPPLEMENTS: EcosystemSupplement[] = [
   {
-    name: 'OpenClaw',
-    owner: '社区 / Pi 生态',
-    positioning: '常驻型多渠道个人与生产 Agent 外壳（基于 Pi 内核）',
-    keyDifference: '在 Pi 极简内核上补齐了 8 层工具策略、Docker/gVisor（non-main）沙箱、Subagent 注册表与 FTS5+Chroma 混合长记忆。',
+    name: 'LangMem',
+    owner: 'LangChain / LangGraph',
+    positioning: '内嵌于 LangGraph BaseStore / PostgresStore 的记忆工具与 Prompt 优化库',
+    keyDifference: '非独立记忆服务，而是提供 Semantic/Episodic 抽取器与 Reflection Prompt 优化函数，深度复用 LangGraph PostgresStore 存储。',
   },
   {
-    name: 'Cline / Roo Code',
-    owner: '开源 IDE 插件生态',
-    positioning: 'VS Code 深度集成的自主编码智能体扩展',
-    keyDifference: '强依赖 IDE 编辑器视图与终端托管，适合强 GUI Diff 审查体验，但脱离 VS Code 后的服务端/CI 可编程性弱于 OpenCode（opencode serve）与 dsh。',
+    name: 'Supermemory',
+    owner: 'Supermemory AI',
+    positioning: 'TypeScript / Cloudflare 边缘驱动的超低延迟记忆与多端连接器引擎',
+    keyDifference: '聚焦极速边缘检索与 Notion/Drive/GitHub 等 SaaS 连接器自动同步，适合 Web/Edge 轻量级应用接入。',
   },
   {
-    name: 'OpenAI Agents SDK / Claude Agent SDK',
-    owner: '模型原厂官方 SDK',
-    positioning: '原厂轻量级代码编排与 Handoff/Harness 开发套件',
-    keyDifference: '与各自旗舰模型（GPT / Claude）深度调优耦合度最高，但跨模型中立性与社区插件自由度不及 OpenCode、dsh 或 LangGraph。',
+    name: 'MemU',
+    owner: 'NevaMind AI',
+    positioning: '面向个人智能体的跨应用主动式记忆中间件',
+    keyDifference: '强调多 Agent 间统一个人上下文捕获与主动触发，生态体量成长迅速但底层存储开放度低于 Mem0/Hindsight。',
   },
   {
-    name: 'Mastra / PydanticAI',
-    owner: '现代 Web / 类型安全应用框架',
-    positioning: '面向 TypeScript 全栈（Mastra）与 Python 强类型（PydanticAI）的轻量框架',
-    keyDifference: '开发体验极佳且类型校验严谨，定位偏向 Web SaaS 后端内置 AI 工作流，而非终端编码 Harness。',
-  },
-];
-
-export type TaskId =
-  | 'coding'
-  | 'automated-testing'
-  | 'info-gathering'
-  | 'devops-ops'
-  | 'approval-workflow'
-  | 'embedded-kernel';
-
-export interface TaskFrameworkEvaluation {
-  score: number; // 0-100
-  reason: string;
-}
-
-export interface TaskProfile {
-  id: TaskId;
-  label: string;
-  shortDesc: string;
-  keyRequirements: string;
-  evaluations: Record<string, TaskFrameworkEvaluation>;
-}
-
-export const TASK_PROFILES: TaskProfile[] = [
-  {
-    id: 'coding',
-    label: '开发代码与重构',
-    shortDesc: '代码编辑 Diff、LSP 语义诊断与快照回滚',
-    keyRequirements: '精准文件修改 · 本地回滚 · 上下文保真',
-    evaluations: {
-      opencode: {
-        score: 96,
-        reason: '内置 LSP 语义诊断、Shadow-Git /undo 回滚与命令前缀权限基线',
-      },
-      dsh: {
-        score: 90,
-        reason: 'codsh 编码套件 + Landlock 写保护 + KV Cache 静态分区降本',
-      },
-      pi: {
-        score: 88,
-        reason: '极简 4 原子工具 + DAG /tree 分支回溯 + steer() 实时纠偏',
-      },
-      openhands: {
-        score: 82,
-        reason: 'CodeActAgent 容器全栈编码 + Condenser 压缩（冷启动略重）',
-      },
-      goose: {
-        score: 76,
-        reason: 'Rust Developer 扩展响应迅捷，但缺乏内建快照回滚与沙箱',
-      },
-      autogen: {
-        score: 56,
-        reason: '支持 Coder/Reviewer 代码生成，但非交互式终端/IDE 编码 Harness',
-      },
-      langgraph: {
-        score: 45,
-        reason: '纯通用状态图编排内核，不预设 Diff/LSP 与本地代码工具',
-      },
-      crewai: {
-        score: 38,
-        reason: '侧重多角色文本与业务流，缺少终端交互与精确代码编辑能力',
-      },
-    },
+    name: 'Khoj',
+    owner: 'Khoj AI',
+    positioning: '基于 Django + PostgreSQL(pgvector) 的自托管个人 AI 第二大脑服务器',
+    keyDifference: '偏重完整端到端知识助理产品（含定时调研与多客户端），底层也是典型的单库 PG + pgvector 工程实践。',
   },
   {
-    id: 'automated-testing',
-    label: '自动化测试与 CI 修复',
-    shortDesc: '沙箱隔离跑测、无头批处理与失败自动重修',
-    keyRequirements: '强容器/OS 隔离 · 无头 API · 熔断防死循环',
-    evaluations: {
-      openhands: {
-        score: 96,
-        reason: '原生 Docker/Modal MicroVM 沙箱 + 并行容器池 + 轨迹回放',
-      },
-      dsh: {
-        score: 91,
-        reason: 'Fail-Closed OS 沙箱 + E2B 云端切换 + after/at/every 巡检',
-      },
-      opencode: {
-        score: 80,
-        reason: 'opencode serve OpenAPI 3.1 无头集成 + doom_loop 熔断（需外置容器）',
-      },
-      autogen: {
-        score: 78,
-        reason: 'DockerCommandLineCodeExecutor 隔离执行 + Termination 熔断',
-      },
-      goose: {
-        score: 70,
-        reason: 'YAML Recipe 支持 CI 无头批处理，强隔离需外部容器封装',
-      },
-      langgraph: {
-        score: 66,
-        reason: 'Pregel 超步并发适合流水线编排，但测试沙箱需节点自接',
-      },
-      pi: {
-        score: 55,
-        reason: 'Print (-p)/JSON/RPC 可接入脚本，但裸内核无内置沙箱隔离',
-      },
-      crewai: {
-        score: 48,
-        reason: '仅 CodeInterpreterTool 支持 Docker，缺少完整仓库 CI 运行时',
-      },
-    },
-  },
-  {
-    id: 'info-gathering',
-    label: '信息搜集与多源调研',
-    shortDesc: '网页检索抓取、浏览器冲浪与长期知识沉淀',
-    keyRequirements: '多路并行检索 · 向量/实体记忆 · 多角色汇总',
-    evaluations: {
-      crewai: {
-        score: 94,
-        reason: '内置 Serper/网页/PDF RAG 工具 + 三层记忆 + 多角色调研团队',
-      },
-      autogen: {
-        score: 89,
-        reason: 'Magentic-One 网页/文件冲浪代理 + 群聊交叉核验结论',
-      },
-      langgraph: {
-        score: 86,
-        reason: 'Send() 动态 Map-Reduce 并行扇出检索 + BaseStore 语义库',
-      },
-      dsh: {
-        score: 79,
-        reason: '内置 web_search/fetch + dsh-agent-memory TTL 与 Jaccard 去重',
-      },
-      openhands: {
-        score: 75,
-        reason: 'Playwright BrowsingAgent 真实浏览器抓取 + MEMORY.md 索引',
-      },
-      opencode: {
-        score: 68,
-        reason: 'webfetch 与并行探索子智能体偏重代码库而非复杂商业调研',
-      },
-      goose: {
-        score: 66,
-        reason: '可通过 MCP 挂载搜索与爬虫扩展，配合 Memory MCP 沉淀经验',
-      },
-      pi: {
-        score: 48,
-        reason: '核心极简未内置搜索与多智能体，需由扩展或 OpenClaw 补齐',
-      },
-    },
-  },
-  {
-    id: 'devops-ops',
-    label: '运维排障与工具串联',
-    shortDesc: '连接 K8s/GitHub/数据库等内网系统执行 SOP',
-    keyRequirements: 'MCP 生态广度 · 精细高危拦截 · 定时巡检',
-    evaluations: {
-      goose: {
-        score: 95,
-        reason: '全量 MCP 扩展总线 + YAML Recipe SOP + Smart 读写分级审批',
-      },
-      dsh: {
-        score: 88,
-        reason: 'dsh-schedule 定时巡检 + 持久化 PTY + Fail-Closed 防误删',
-      },
-      opencode: {
-        score: 82,
-        reason: 'MCP 接入 + bash 子命令前缀白名单 + opencode serve 服务化',
-      },
-      langgraph: {
-        score: 76,
-        reason: 'Platform Cron 定时任务 + MCP 适配器 + 持久化人工审批门控',
-      },
-      autogen: {
-        score: 70,
-        reason: 'MCP Workbench 工具集成 + Middleware 鉴权与敏感数据脱敏',
-      },
-      openhands: {
-        score: 68,
-        reason: 'SecurityAnalyzer 高危拦截，但全容器架构偏重于轻量本地运维',
-      },
-      crewai: {
-        score: 62,
-        reason: '支持 MCP 与业务工具，但缺少本地终端 PTY 与命令前缀规则',
-      },
-      pi: {
-        score: 54,
-        reason: '可凭 bash 直连各类 CLI，但核心缺少内置策略表与定时触发器',
-      },
-    },
-  },
-  {
-    id: 'approval-workflow',
-    label: '跨天审批与确定性流转',
-    shortDesc: '金融/企业级多步状态机、断点挂起与合规审计',
-    keyRequirements: '数据库级持久化 · 跨天挂起恢复 · 确定性跳转',
-    evaluations: {
-      langgraph: {
-        score: 97,
-        reason: 'StateGraph + Postgres Checkpointer + interrupt() 跨天断点恢复',
-      },
-      autogen: {
-        score: 80,
-        reason: 'save_state/load_state 状态序列化 + HandoffTermination 人工接管',
-      },
-      crewai: {
-        score: 76,
-        reason: 'Flows @persist 状态持久化 + @router 分支 + human_input 审阅',
-      },
-      dsh: {
-        score: 74,
-        reason: 'Event-Sourced 不可变审计轨迹 + 无 UI 自动拒绝管道',
-      },
-      openhands: {
-        score: 70,
-        reason: 'ConfirmRisky 风险暂停确认 + Action/Observation 事件回放',
-      },
-      opencode: {
-        score: 62,
-        reason: '支持实时 ask 交互暂停，但并非面向跨天级企业审批工作流',
-      },
-      goose: {
-        score: 58,
-        reason: '支持桌面/CLI 实时确认弹窗，缺少跨天数据库级挂起续跑',
-      },
-      pi: {
-        score: 36,
-        reason: '刻意以运行中 steer() 纠偏代替阻塞审批，不适合强合规挂起',
-      },
-    },
-  },
-  {
-    id: 'embedded-kernel',
-    label: '内核二开与 SDK 嵌入',
-    shortDesc: '免 Fork 定制插件体系或嵌入自有研发平台',
-    keyRequirements: '插件化/微内核 · 源码可控性 · 标准 RPC/HTTP API',
-    evaluations: {
-      dsh: {
-        score: 95,
-        reason: 'Cordis 依赖注入免 Fork Profile 补丁 + dsh-agent-sdk 嵌入式开发',
-      },
-      pi: {
-        score: 93,
-        reason: '<700 行透明内核 + TS 生命周期钩子 + RPC/JSON 模式零阻力嵌入',
-      },
-      langgraph: {
-        score: 86,
-        reason: '高度模块化的图状态引擎，可任意替换 Checkpointer 与 Store',
-      },
-      openhands: {
-        score: 81,
-        reason: 'V1 可组合 openhands.sdk 支持自定义 Condenser 与沙箱 Runtime',
-      },
-      opencode: {
-        score: 78,
-        reason: 'opencode serve 提供规范 OpenAPI 3.1 + 事件总线插件接口',
-      },
-      autogen: {
-        score: 75,
-        reason: 'Core Actor 运行时支持 Python/.NET 跨进程 gRPC 分布式扩展',
-      },
-      goose: {
-        score: 60,
-        reason: '适合通过 MCP 与 Recipe 扩展，修改内部循环需改动 Rust 核心',
-      },
-      crewai: {
-        score: 56,
-        reason: '高层隐式 Prompt 封装较厚，底层执行循环可塑性相对有限',
-      },
-    },
+    name: 'PostgreSQL (pgvector + Apache AGE)',
+    owner: 'PostgreSQL 开源生态',
+    positioning: '业界记忆系统最核心的统一持久化基石组件',
+    keyDifference: 'pgvector 0.8+ 提供的 iterative_scan 与 halfvec 量化，结合 Apache AGE 使得单库 PG 成为对抗多数据库碎片化的核心武器。',
   },
 ];
