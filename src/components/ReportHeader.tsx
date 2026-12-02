@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Download, Check, Layers, Cpu, Shield } from 'lucide-react';
 import type { ReportTrack } from '../utils/reportLogic';
 
@@ -6,6 +7,7 @@ interface ReportHeaderProps {
   onSelectTrack: (track: ReportTrack) => void;
   onExportHtml: () => void;
   exportSuccess: boolean;
+  mobileSubBar?: ReactNode;
 }
 
 export function ReportHeader({
@@ -13,6 +15,7 @@ export function ReportHeader({
   onSelectTrack,
   onExportHtml,
   exportSuccess,
+  mobileSubBar,
 }: ReportHeaderProps) {
   const isMemory = track === 'memory';
   const isAgent = track === 'agent';
@@ -26,7 +29,7 @@ export function ReportHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E5DFD3] bg-[#FBF9F5]/95 backdrop-blur-sm no-print">
-      <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:flex-nowrap sm:px-6">
+      <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:flex-nowrap sm:px-6">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <a
             href="#overview"
@@ -190,6 +193,7 @@ export function ReportHeader({
           </button>
         </div>
       </div>
+      {mobileSubBar}
     </header>
   );
 }

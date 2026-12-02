@@ -47,6 +47,7 @@ import {
   generateAgentStandaloneHtmlReport,
   generateSandboxStandaloneHtmlReport,
   generateStandaloneHtmlReport,
+  getTrackChapterIndex,
   sortAgentFrameworks,
   sortFrameworks,
   sortSandboxFrameworks,
@@ -63,6 +64,7 @@ import {
   type SortField,
 } from './utils/reportLogic';
 import { ReportHeader } from './components/ReportHeader';
+import { ChapterSidebarNav, MobileChapterIndexBar } from './components/ChapterSidebarNav';
 import { HeroOverview } from './components/HeroOverview';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
 import { FunctionalDeepDive } from './components/FunctionalDeepDive';
@@ -126,6 +128,7 @@ export default function App() {
   );
 
   const [exportSuccess, setExportSuccess] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string>('overview');
 
   const isMemory = track === 'memory';
   const isAgent = track === 'agent';
@@ -137,12 +140,46 @@ export default function App() {
       url.searchParams.set('track', track);
       window.history.replaceState({}, '', url.toString());
     }
+    setActiveSectionId('overview');
+  }, [track]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sectionIds = getTrackChapterIndex(track).map((item) => item.id);
+
+    const computeActiveByScroll = () => {
+      const threshold = 132;
+      let current = sectionIds[0] ?? 'overview';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= threshold) {
+          current = id;
+        }
+      }
+      setActiveSectionId((prev) => (prev === current ? prev : current));
+    };
+
+    computeActiveByScroll();
+    window.addEventListener('scroll', computeActiveByScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', computeActiveByScroll);
+    };
   }, [track]);
 
   const handleSelectTrack = (nextTrack: ReportTrack) => {
     if (nextTrack === track) return;
     setTrack(nextTrack);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectSection = (sectionId: string) => {
+    setActiveSectionId(sectionId);
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   // Memory memos
@@ -362,6 +399,11 @@ export default function App() {
       ? setAgentSelectedFrameworkId
       : setSbxSelectedFrameworkId;
 
+  const handleJumpToFrameworkFromSidebar = (frameworkId: string) => {
+    setActiveSelectedId(frameworkId);
+    handleSelectSection('deep-dive');
+  };
+
   return (
     <div className="min-h-screen bg-[#FBF9F5] text-[#1C1917]" data-active-track={track}>
       <ReportHeader
@@ -369,9 +411,30 @@ export default function App() {
         onSelectTrack={handleSelectTrack}
         onExportHtml={handleExportHtml}
         exportSuccess={exportSuccess}
+        mobileSubBar={
+          <MobileChapterIndexBar
+            track={track}
+            activeSectionId={activeSectionId}
+            onSelectSection={handleSelectSection}
+            frameworks={activeFrameworks}
+            selectedFrameworkId={activeSelectedId}
+            onJumpToFramework={handleJumpToFrameworkFromSidebar}
+          />
+        }
       />
 
-      <main>
+      <div className="mx-auto flex w-full max-w-[1640px] items-start">
+        <ChapterSidebarNav
+          track={track}
+          activeSectionId={activeSectionId}
+          onSelectSection={handleSelectSection}
+          frameworks={activeFrameworks}
+          selectedFrameworkId={activeSelectedId}
+          onJumpToFramework={handleJumpToFrameworkFromSidebar}
+        />
+
+        <div className="min-w-0 flex-1">
+          <main>
         <HeroOverview
           track={track}
           frameworks={activeFrameworks}
@@ -559,6 +622,8 @@ export default function App() {
           </div>
         </div>
       </footer>
+        </div>
+      </div>
     </div>
   );
 }

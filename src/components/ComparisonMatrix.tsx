@@ -185,7 +185,7 @@ export function ComparisonMatrix({
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start xl:grid-cols-[minmax(0,1fr)_348px]">
+        <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_316px] xl:items-start 2xl:grid-cols-[minmax(0,1fr)_344px]">
           <div className="min-w-0">
             <div className="flex flex-col gap-3 rounded-lg border border-[#E5DFD3] bg-[#FFFFFF] p-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1 rounded-md bg-[#F3EFE7] p-1">

@@ -22,8 +22,8 @@ export function HeroOverview({
   return (
     <section id="overview" className="scroll-mt-20 border-b border-[#E5DFD3] pt-10 pb-12">
       <div className="mx-auto max-w-[1240px] px-6">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
-          <div className="flex flex-col justify-between lg:col-span-7">
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-12 xl:items-stretch">
+          <div className="flex flex-col justify-between xl:col-span-7">
             <div>
               <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-[#57534E]">
                 <span>{isMemory || isAgent ? '2026 年 11 月' : '2026 年 12 月'}</span>
@@ -142,7 +142,7 @@ export function HeroOverview({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-lg border border-[#E5DFD3] bg-[#FFFFFF] p-5 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-lg border border-[#E5DFD3] bg-[#FFFFFF] p-5 xl:col-span-5">
             <div className="flex items-baseline justify-between border-b border-[#E5DFD3] pb-3">
               <div>
                 <h2 className="font-sans text-sm font-semibold text-[#1C1917]">

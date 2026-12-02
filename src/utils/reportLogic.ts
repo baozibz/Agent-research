@@ -122,6 +122,173 @@ export const REPORT_TRACK_META: Record<
   },
 };
 
+export interface ChapterNavItem {
+  id: string;
+  number?: string;
+  title: string;
+  subtitle: string;
+  isSubItem?: boolean;
+}
+
+export function getTrackChapterIndex(track: ReportTrack): ChapterNavItem[] {
+  if (track === 'memory') {
+    return [
+      {
+        id: 'overview',
+        number: '00',
+        title: '调研总览与范式坐标',
+        subtitle: '双阵营定位 · 8 大记忆系统',
+      },
+      {
+        id: 'matrix',
+        number: '01',
+        title: '全景对比矩阵',
+        subtitle: '分层模型 · PG/Neo4j · 负载评分',
+      },
+      {
+        id: 'functional-subsystems',
+        number: '02',
+        title: '存储引擎与机制剖析',
+        subtitle: 'PG vs Neo4j 基准 · 6 大专题图',
+      },
+      {
+        id: 'deep-dive',
+        number: '03',
+        title: '单体架构与源码拆解',
+        subtitle: '8 大系统流程图 · 源码直链',
+      },
+      {
+        id: 'side-by-side',
+        title: '多系统并排对比台',
+        subtitle: '2~4 系统 Granular 逐项对比',
+        isSubItem: true,
+      },
+      {
+        id: 'scenarios',
+        number: '04',
+        title: '场景选型与避坑指南',
+        subtitle: '5 类业务场景推荐方案',
+      },
+      {
+        id: 'trends',
+        number: '05',
+        title: '技术演进趋势共识',
+        subtitle: '2026 四大工程演进洞察',
+      },
+      {
+        id: 'ecosystem-supplements',
+        title: '周边生态参考坐标',
+        subtitle: 'MemGPT · Zep · Supermemory 等',
+        isSubItem: true,
+      },
+    ];
+  }
+
+  if (track === 'agent') {
+    return [
+      {
+        id: 'overview',
+        number: '00',
+        title: '调研总览与架构坐标',
+        subtitle: 'CLI 原语派 vs 状态机沙箱派',
+      },
+      {
+        id: 'matrix',
+        number: '01',
+        title: '全景对比矩阵',
+        subtitle: '沙箱 · 权限 · 调度 · 协同 · DX',
+      },
+      {
+        id: 'functional-subsystems',
+        number: '02',
+        title: '沙箱底座与机制专题',
+        subtitle: '6 大隔离底座 · 6 大专题图',
+      },
+      {
+        id: 'deep-dive',
+        number: '03',
+        title: '框架单体深度剖析',
+        subtitle: '8 大框架流程图 · GitHub 源码',
+      },
+      {
+        id: 'side-by-side',
+        title: '多框架并排对比台',
+        subtitle: '2~4 框架 Granular 逐项对比',
+        isSubItem: true,
+      },
+      {
+        id: 'scenarios',
+        number: '04',
+        title: '场景选型与落地决策',
+        subtitle: '5 类研发场景选型建议',
+      },
+      {
+        id: 'trends',
+        number: '05',
+        title: '技术演进趋势共识',
+        subtitle: '2026 四大架构工程洞察',
+      },
+      {
+        id: 'ecosystem-supplements',
+        title: '周边生态参考坐标',
+        subtitle: 'Claude SDK · ADK · AutoGen 等',
+        isSubItem: true,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'overview',
+      number: '00',
+      title: '调研总览与定位坐标',
+      subtitle: '内核隔离底座 vs 编排控制面',
+    },
+    {
+      id: 'matrix',
+      number: '01',
+      title: '全景对比矩阵',
+      subtitle: 'KVM/Sentry · UFFD · Vault · 协议',
+    },
+    {
+      id: 'functional-subsystems',
+      number: '02',
+      title: '隔离底座与快照源码',
+      subtitle: '6 类隔离技术基准 · 6 大专题图',
+    },
+    {
+      id: 'deep-dive',
+      number: '03',
+      title: '沙箱单体深度剖析',
+      subtitle: '8 大沙箱流程图 · Envd/Egress 源码',
+    },
+    {
+      id: 'side-by-side',
+      title: '多沙箱并排对比台',
+      subtitle: '2~4 沙箱 Granular 逐项对比',
+      isSubItem: true,
+    },
+    {
+      id: 'scenarios',
+      number: '04',
+      title: '场景选型与架构决策',
+      subtitle: 'SaaS · 私有云 · K8s · GPU 决策',
+    },
+    {
+      id: 'trends',
+      number: '05',
+      title: '技术演进趋势共识',
+      subtitle: '2026 沙箱与防窃密演进共识',
+    },
+    {
+      id: 'ecosystem-supplements',
+      title: '周边生态参考坐标',
+      subtitle: 'Daytona · Cloudflare · Modal 等',
+      isSubItem: true,
+    },
+  ];
+}
+
 export type CompatibilityTier = 'best' | 'good' | 'fair';
 
 export interface FrameworkCompatibilityResult {

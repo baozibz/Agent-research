@@ -792,7 +792,7 @@ export function FrameworkDeepDive({
           </div>
         </article>
 
-        <div className="mt-12">
+        <div id="side-by-side" className="mt-12 scroll-mt-20">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h3 className="font-editorial text-xl font-semibold text-[#1C1917]">

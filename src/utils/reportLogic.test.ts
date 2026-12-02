@@ -45,6 +45,7 @@ import {
   findSandboxCodeImplementation,
   generateSandboxStandaloneHtmlReport,
   getSandboxDiagramForImplSubsystem,
+  getTrackChapterIndex,
   mapSandboxTopicToImplSubsystem,
   sortSandboxFrameworks,
 } from './reportLogic';
@@ -529,4 +530,33 @@ test('Sandbox track: generateSandboxStandaloneHtmlReport includes SVG diagrams, 
   assert.ok(html.includes('</html>'));
 });
 
+test('getTrackChapterIndex returns tailored non-empty chapter indices for memory, agent, and sandbox tracks', () => {
+  const requiredIds = [
+    'overview',
+    'matrix',
+    'functional-subsystems',
+    'deep-dive',
+    'side-by-side',
+    'scenarios',
+    'trends',
+    'ecosystem-supplements',
+  ];
+  const mem = getTrackChapterIndex('memory');
+  const agent = getTrackChapterIndex('agent');
+  const sandbox = getTrackChapterIndex('sandbox');
 
+  for (const list of [mem, agent, sandbox]) {
+    assert.deepEqual(
+      list.map((c) => c.id),
+      requiredIds
+    );
+    for (const item of list) {
+      assert.ok(item.title.length > 0 && item.subtitle.length > 0);
+      assert.ok(!item.title.includes('`') && !item.subtitle.includes('`'));
+    }
+  }
+  // Ensure track-specific chapter wording differs cleanly across tracks
+  assert.notEqual(mem[2].title, agent[2].title);
+  assert.notEqual(agent[2].title, sandbox[2].title);
+  assert.notEqual(mem[3].title, sandbox[3].title);
+});

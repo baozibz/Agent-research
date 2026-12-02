@@ -308,7 +308,7 @@ export function ScenarioAndTrends({
             ))}
           </div>
 
-          <div className="mt-10">
+          <div id="ecosystem-supplements" className="mt-10 scroll-mt-20">
             <h3 className="font-editorial text-xl font-semibold text-[#1C1917]">
               周边关联生态与核心组件参考坐标
             </h3>
