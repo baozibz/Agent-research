@@ -48,6 +48,7 @@ import {
   getTrackChapterIndex,
   mapSandboxTopicToImplSubsystem,
   sortSandboxFrameworks,
+  generateUnifiedStandaloneHtmlReport,
 } from './reportLogic';
 import {
   AGENT_ECOSYSTEM_SUPPLEMENTS,
@@ -560,3 +561,86 @@ test('getTrackChapterIndex returns tailored non-empty chapter indices for memory
   assert.notEqual(agent[2].title, sandbox[2].title);
   assert.notEqual(mem[3].title, sandbox[3].title);
 });
+
+test('Offline HTML export embeds all 3 tracks, full interactive sections, valid JSON payload, and valid runtime JS', () => {
+  for (const track of ['memory', 'agent', 'sandbox'] as const) {
+    const html = generateUnifiedStandaloneHtmlReport(track);
+
+    // Zero external CDN script/style links
+    assert.ok(!/<script[^>]+src=["']https?:/i.test(html), 'must not include external script CDNs');
+    assert.ok(!/<link[^>]+href=["']https?:/i.test(html), 'must not include external stylesheet CDNs');
+
+    // All 3 track templates & header switcher buttons
+    assert.ok(html.includes('id="tpl-track-memory"'));
+    assert.ok(html.includes('id="tpl-track-agent"'));
+    assert.ok(html.includes('id="tpl-track-sandbox"'));
+    assert.ok(html.includes('记忆系统调研'));
+    assert.ok(html.includes('Agent 框架调研'));
+    assert.ok(html.includes('业界沙箱调研'));
+
+    // Chapter sidebar + Mobile header drawer + Hero Quadrant & KPIs
+    assert.ok(html.includes('左侧章节导航索引'));
+    assert.ok(html.includes('data-action="toggle-mobile-chap"'));
+    assert.ok(html.includes('class="quadrant-svg'));
+    assert.ok(html.includes('class="quadrant-node'));
+    assert.ok(html.includes('kpi-grid'));
+
+    // Matrix 5 views + Workload Compatibility Dashboard
+    assert.ok(html.includes('id="compat-dashboard"'));
+    assert.ok(html.includes('data-task-id="'));
+    assert.ok(html.includes('id="offline-search"'));
+    assert.ok(html.includes('id="offline-sort"'));
+
+    // Deep-dive score bars, profiles, DX/risks, Side-by-Side Console, Interactive Scenarios
+    assert.ok(html.includes('score-bar-track'));
+    assert.ok(html.includes('profile-grid'));
+    assert.ok(html.includes('class="dx-grid"'));
+    assert.ok(html.includes('class="risk-note"'));
+    assert.ok(html.includes('id="side-by-side"'));
+    assert.ok(html.includes('id="scenario-detail-card"'));
+
+    // Extract & parse embedded JSON payload cleanly
+    const jsonMatch = html.match(
+      /<script id="offline-report-data" type="application\/json">([\s\S]*?)<\/script>/
+    );
+    assert.ok(jsonMatch, `missing embedded JSON payload for ${track}`);
+    const decodedJson = jsonMatch[1]
+      .replace(/\\u003c/gi, '<')
+      .replace(/\\u003e/gi, '>')
+      .replace(/\\u0026/gi, '&');
+    const payload = JSON.parse(decodedJson) as {
+      initialTrack: string;
+      tracks: Record<
+        string,
+        {
+          frameworks: unknown[];
+          matrixViews: unknown[];
+          scenarios: unknown[];
+          tasks: unknown[];
+          compatPresets: unknown[];
+          sideBySideSchema: unknown[];
+        }
+      >;
+    };
+    assert.equal(payload.initialTrack, track);
+    assert.equal(payload.tracks.memory.frameworks.length, 8);
+    assert.equal(payload.tracks.agent.frameworks.length, 8);
+    assert.equal(payload.tracks.sandbox.frameworks.length, 8);
+    assert.equal(payload.tracks.memory.matrixViews.length, 5);
+    assert.equal(payload.tracks.agent.matrixViews.length, 5);
+    assert.equal(payload.tracks.sandbox.matrixViews.length, 5);
+    assert.ok(payload.tracks.memory.scenarios.length >= 5);
+    assert.ok(payload.tracks.memory.tasks.length >= 6);
+    assert.ok(payload.tracks.memory.compatPresets.length >= 2);
+    assert.ok(payload.tracks.memory.sideBySideSchema.length >= 11);
+
+    // Extract inline runtime script & validate syntax with new Function
+    const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.equal(scriptMatches.length, 1, 'expected exactly one inline runtime script block');
+    const runtimeJs = scriptMatches[0][1];
+    assert.doesNotThrow(() => {
+      new Function(runtimeJs);
+    }, `runtime script for ${track} must parse cleanly`);
+  }
+});
+
